@@ -1,0 +1,190 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@font-face { font-family: 'Allo'; src: url('/fonts/Allo-Regular.otf') format('opentype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Allo'; src: url('/fonts/Allo-Medium.otf') format('opentype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Allo'; src: url('/fonts/Allo-SemiBold.otf') format('opentype'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Literata'; src: url('/fonts/Literata-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Geist Pixel'; src: url('/fonts/GeistPixel-Square.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+
+/* The page is black and white; only the app drawn inside it keeps the app's colours. */
+@theme {
+  --color-paper: #ffffff;
+  --color-ink: #0b0b0c;
+  --color-muted: #6c6c70;
+  --color-line: #e7e7e9;
+  --color-well: #f5f5f6;
+  --color-raised: #ffffff;
+  --font-display: 'Literata', Georgia, serif;
+  --font-sans: 'Allo', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-pixel: 'Geist Pixel', ui-monospace, Menlo, monospace;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+:root[data-theme='dark'] {
+  /* The app's own dark window (crates/ui/src/tokens.rs), not pure black. */
+  --color-paper: #17141b;
+  --color-ink: #f4eff7;
+  --color-muted: #a69eb0;
+  --color-line: #2e2935;
+  --color-well: #1c1921;
+  --color-raised: #26222d;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; border-radius: 6px; }
+::selection { background: var(--color-ink); color: var(--color-paper); }
+
+.display { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.032em; line-height: 1.04; text-wrap: balance; }
+p, li { text-wrap: pretty; }
+/* The name, in the app’s UI face. */
+.wordmark { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+.os-rotate { display: inline-block; color: var(--color-muted); }
+.os-rotate [data-word] { display: inline-block; transition: opacity 260ms ease, transform 420ms var(--ease-out), filter 260ms ease; }
+.os-rotate [data-word].out { opacity: 0; transform: translateY(-0.18em); filter: blur(4px); }
+
+/* Buttons: rounded rectangles, like the app */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 18px; border-radius: 12px; font-weight: 500;
+  transition: transform 120ms ease-out, background-color 150ms ease, opacity 150ms ease;
+}
+.btn:active { transform: scale(0.96); }
+.btn-primary { background: var(--color-ink); color: var(--color-paper); }
+.btn-primary:hover { opacity: 0.86; }
+.btn-secondary { box-shadow: inset 0 0 0 1px var(--color-line); }
+.btn-secondary:hover { background: var(--color-well); }
+.btn-small { height: 34px; padding: 0 14px; border-radius: 10px; font-size: 14px; }
+
+.link { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--color-ink) 30%, transparent); text-underline-offset: 3px; }
+.link:hover { text-decoration-color: currentColor; }
+
+/* The install card */
+.install-card {
+  width: min(100%, 620px); margin-inline: auto; text-align: left;
+  border-radius: 18px; padding: 6px; background: var(--color-well);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.os-tabs { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 2px; }
+.os-tab {
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: 38px; border-radius: 12px; font-size: 14.5px; font-weight: 500; color: var(--color-muted);
+  transition: color 150ms ease;
+}
+.os-tab:hover { color: var(--color-ink); }
+.os-tab[aria-selected='true'] { color: var(--color-ink); }
+.os-pill {
+  position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / 3);
+  border-radius: 12px; background: var(--color-raised);
+  box-shadow: 0 0 0 1px var(--color-line), 0 1px 2px rgb(0 0 0 / 0.06);
+  transition: transform 260ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+[data-os='windows'] .os-pill { transform: translateX(100%); }
+[data-os='linux'] .os-pill { transform: translateX(200%); }
+.os-panel { display: none; padding: 14px 10px 10px; }
+[data-os='mac'] [data-os-panel='mac'],
+[data-os='windows'] [data-os-panel='windows'],
+[data-os='linux'] [data-os-panel='linux'] { display: block; }
+
+.method-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; padding: 0 4px; }
+.method-label { font-size: 13px; color: var(--color-muted); }
+.method-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+.method-switch button { height: 24px; padding: 0 9px; border-radius: 6px; font-size: 12.5px; font-weight: 500; color: var(--color-muted); transition: background-color 150ms ease, color 150ms ease; }
+.method-switch button[aria-checked='true'] { background: var(--color-raised); color: var(--color-ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.1); }
+[data-method] { display: none; }
+[data-method][data-active] { display: flex; }
+
+.command {
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: 52px; padding: 12px 10px 12px 16px; border-radius: 12px;
+  background: var(--color-ink); color: var(--color-paper); text-align: left;
+  font-family: var(--font-mono); font-size: 13.5px; line-height: 1.5;
+  transition: transform 120ms ease-out, opacity 150ms ease;
+}
+.command:hover { opacity: 0.92; }
+.command:active { transform: scale(0.99); }
+.command code { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.command-prompt { align-self: flex-start; opacity: 0.45; user-select: none; }
+.copy-state { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px; background: color-mix(in srgb, var(--color-paper) 14%, transparent); }
+.copy-state svg { grid-area: 1 / 1; transition: opacity 150ms ease, transform 200ms cubic-bezier(0.19, 1, 0.22, 1); }
+.copy-done { opacity: 0; transform: scale(0.6); }
+[data-copied] .copy-icon { opacity: 0; transform: scale(0.6); }
+[data-copied] .copy-done { opacity: 1; transform: none; }
+.install-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 12px; padding: 0 4px; font-size: 13px; color: var(--color-muted); }
+
+/* Interactions inside the app drawings */
+.np-chip, .np-press { transition: transform 120ms ease-out, background-color 180ms ease, color 180ms ease; }
+.np-chip:active, .np-press:active { transform: scale(0.96); }
+.ra-line:hover, .mini-icon:hover { background: rgba(243, 238, 242, 0.18); }
+.light-icon:hover { background: rgba(36, 30, 43, 0.06); }
+.fade-in { animation: fade-in 360ms ease both; }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* Theme switch in the footer */
+.theme-switch { display: inline-flex; padding: 2px; border-radius: 10px; background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+.theme-switch button { display: grid; place-items: center; width: 30px; height: 26px; border-radius: 8px; color: var(--color-muted); transition: background-color 150ms ease, color 150ms ease; }
+.theme-switch button:hover { color: var(--color-ink); }
+.theme-switch button[aria-checked='true'] { background: var(--color-raised); color: var(--color-ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+
+/* Wallpapers the app sits on, from the launch video */
+.wall {
+  position: relative; overflow: hidden; border-radius: 16px;
+  background-size: cover; background-position: center; background-color: var(--color-well);
+  box-shadow: inset 0 0 0 1px oklch(0 0 0 / 0.06);
+}
+[data-theme='dark'] .wall { box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.08); }
+.wall-in { padding: clamp(20px, 5%, 36px); }
+
+/* Motion. Easing: a strong ease-out for entrances, the sheet curve for the mini player. */
+:root { --ease-out: cubic-bezier(0.19, 1, 0.22, 1); }
+
+/* The intro arrives in three beats on load. */
+.intro > * { animation: intro-in 700ms var(--ease-out) both; }
+.intro > :nth-child(2) { animation-delay: 70ms; }
+.intro > :nth-child(3) { animation-delay: 140ms; }
+.hero { position: relative; isolation: isolate; }
+.intro > :nth-child(4) { animation-delay: 210ms; }
+
+.points { display: grid; gap: 11px; font-size: 15.5px; color: var(--color-ink); }
+.points li { display: flex; align-items: center; gap: 10px; }
+.pt-icon { flex: none; width: 18px; height: 18px; background: currentColor; color: var(--color-muted); -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.hero .install-card { margin-inline: 0; }
+@keyframes intro-in { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } }
+
+/* Panels rise once when they first scroll in. Without JS they are simply there. */
+html.js .reveal .rise { opacity: 0; transform: translateY(28px) scale(0.98); }
+html.js .reveal.in .rise {
+  opacity: 1; transform: none;
+  transition: opacity 500ms ease calc(var(--i, 0) * 90ms + 120ms), transform 900ms var(--ease-out) calc(var(--i, 0) * 90ms + 120ms);
+}
+html.js .reveal .wall { opacity: 0; transition: opacity 600ms ease calc(var(--i, 0) * 90ms); }
+html.js .reveal.in .wall { opacity: 1; }
+
+/* Read along and the player swap layouts with a short crossfade and drift, like the app's 220 ms rise. */
+.swap { transition: opacity 260ms ease, transform 420ms var(--ease-out); }
+.swap[data-on='false'] { opacity: 0; transform: translateY(12px); pointer-events: none; }
+
+/* Play and pause trade places with scale, opacity and blur. */
+.icon-swap { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1), filter 200ms cubic-bezier(0.2, 0, 0, 1); }
+.icon-swap[data-on='false'] { opacity: 0; transform: scale(0.25); filter: blur(4px); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
+}
+
+
+.releases { color: var(--color-muted); transition: color 150ms ease; }
+.releases:hover { color: var(--color-ink); }
+.os-icon { display: block; width: 15px; height: 15px; }
+.os-icon svg, .brand svg { display: block; width: 100%; height: 100%; }
+

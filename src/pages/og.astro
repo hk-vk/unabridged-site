@@ -1,0 +1,48 @@
+---
+// The link preview, drawn at 1200 x 630 and captured to public/og.png (npm run og). Not linked from the site.
+import '../styles/global.css';
+import MiniPlayer from '../components/app/MiniPlayer';
+import apple from '../brand/apple.svg?raw';
+import windows from '../brand/windows.svg?raw';
+import linux from '../brand/linux.svg?raw';
+import { asset } from '../site';
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Unabridged</title>
+    <style>
+      html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #17141b; }
+      .og { position: relative; width: 1200px; height: 630px; display: grid; grid-template-columns: 1fr 520px; align-items: center; gap: 40px; padding: 0 64px 0 80px; box-sizing: border-box; color: #f4eff7; }
+      .og-wall { position: absolute; right: 40px; top: 40px; bottom: 40px; width: 540px; border-radius: 24px; background: url(/wallpapers/dawn.jpg) center / cover; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
+      .og-player { position: relative; width: 410px; justify-self: end; margin-right: 25px; }
+      .og-os { display: flex; gap: 18px; color: #a69eb0; }
+      .og-os span { display: block; width: 26px; height: 26px; }
+      .og-os svg { width: 100%; height: 100%; display: block; }
+    </style>
+  </head>
+  <body>
+    <div class="og">
+      <div class="og-wall"></div>
+      <div style="position: relative">
+        <div class="wordmark flex items-center gap-3 text-[26px]">
+          <img src={asset('icon-dark.png')} alt="" style="width: 52px; height: 52px" />
+          Unabridged
+        </div>
+        <h1 class="display mt-10 text-[62px]" style="max-width: 12ch">The ultimate Audible client</h1>
+        <p class="mt-5 text-[24px] text-muted" style="max-width: 24ch; line-height: 1.4">Listen offline and read along as the narrator speaks.</p>
+        <div class="og-os mt-10">
+          <span set:html={apple} />
+          <span set:html={windows} />
+          <span set:html={linux} />
+        </div>
+      </div>
+      <div class="og-player">
+        <MiniPlayer client:load startOpen />
+      </div>
+    </div>
+  </body>
+</html>

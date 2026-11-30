@@ -1,16 +1,181 @@
 ---
+import '../styles/global.css';
+import ThemeScript from '../components/ThemeScript.astro';
+import Install from '../components/Install.astro';
+import Footer from '../components/Footer.astro';
+import NowPlaying from '../components/app/NowPlaying';
+import ReadAlong from '../components/app/ReadAlong';
+import MiniPlayer from '../components/app/MiniPlayer';
+import InProgress from '../components/app/InProgress';
+import { repo, asset } from '../site';
+import github from '../brand/github.svg?raw';
+
+const site = Astro.site!;
+const title = 'Unabridged: the ultimate Audible client for Mac, Windows and Linux';
+const description = 'A free, open source Audible client for Mac, Windows and Linux. Listen offline, read along as the narrator speaks, and pick up on your phone.';
+const pageUrl = new URL(asset(''), site).href;
+const ogImage = new URL(asset('og.png'), site).href;
+const ogAlt = 'Unabridged, the ultimate Audible client: the mini player reading along with Long Winter Light.';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Unabridged',
+  description,
+  url: pageUrl,
+  applicationCategory: 'MultimediaApplication',
+  operatingSystem: 'macOS, Windows, Linux',
+  image: ogImage,
+  downloadUrl: `${repo}/releases/latest`,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+
+const points = [
+  { icon: 'subtitle', text: 'Read along as the narrator speaks' },
+  { icon: 'download', text: 'Listen offline' },
+  { icon: 'refresh', text: 'Pick up where you left off on your phone' },
+];
+
+const features = [
+  { wall: 'dawn', title: 'Read along in the book’s language', body: 'Transcribed on your computer. Click a line to hear it again.' },
+  { wall: 'sky', title: 'Everything in progress', body: 'See how far you are in each book and download any of them.' },
+];
 ---
 
+<!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogAlt} />
+    <link rel="icon" href={asset('icon-light.png')} media="(prefers-color-scheme: light)" />
+    <link rel="icon" href={asset('icon-dark.png')} media="(prefers-color-scheme: dark)" />
+    <link rel="preload" href={asset('fonts/Literata-Regular.ttf')} as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href={asset('fonts/Allo-Regular.otf')} as="font" type="font/otf" crossorigin />
+    <link rel="preload" href={asset('wallpapers/sky.jpg')} as="image" />
+    <meta name="color-scheme" content="light dark" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <ThemeScript />
+  </head>
+  <body>
+    <header class="mx-auto flex h-16 max-w-[1180px] items-center justify-between px-5 sm:px-8">
+      <a href="#" class="wordmark flex items-center gap-2.5 text-[17px]">
+        <img src={asset('icon-light.png')} alt="" class="size-8 dark:hidden" />
+        <img src={asset('icon-dark.png')} alt="" class="hidden size-8 dark:block" />
+        Unabridged
+      </a>
+      <nav class="flex items-center gap-5 text-[14px]">
+        <a href={repo} class="flex items-center gap-2 text-muted transition-colors hover:text-ink"><span class="brand size-[17px]" set:html={github} />GitHub</a>
+        <a href="#install-top" class="btn btn-primary btn-small">Download</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero mx-auto grid max-w-[1180px] [&>*]:min-w-0 items-center gap-12 px-5 pt-10 sm:px-8 md:grid-cols-[1.05fr_1fr] md:pt-16">
+        <div class="intro">
+          <h1 class="display text-[clamp(2rem,4vw,3.25rem)]">
+            The ultimate Audible client<br />
+            for <span class="os-rotate" data-os-rotate><span data-word>Mac</span></span>
+          </h1>
+          <p class="mt-5 max-w-[38ch] text-[18px] leading-[1.5] text-muted">Your whole Audible library in a fast, native app. Free and open source.</p>
+          <ul class="points mt-6">
+            {points.map((pt) => (
+              <li><span class="pt-icon" style={`--icon: url(${asset(`icons/${pt.icon}.svg`)})`} />{pt.text}</li>
+            ))}
+          </ul>
+          <div class="mt-8">
+            <Install id="install-top" />
+          </div>
+        </div>
+        <div class="reveal hidden md:block" style="--i: 1">
+          <div class="wall" style={`background-image: url(${asset('wallpapers/sand.jpg')})`}>
+            <div class="wall-in rise" style="padding: 44px 40px">
+              <MiniPlayer client:load startOpen />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mx-auto max-w-[1180px] px-3 pt-20 sm:px-8 md:pt-28">
+        <div class="reveal">
+          <NowPlaying client:load />
+        </div>
+        <p class="mt-3 text-center text-[13px] text-muted">Press Read along, then click a line.</p>
+      </section>
+
+      <section class="mx-auto grid max-w-[1180px] [&>*]:min-w-0 gap-x-6 gap-y-10 px-5 pt-20 sm:px-8 md:grid-cols-2 md:pt-28">
+        {
+          features.map((f, i) => (
+            <article class="reveal" style={`--i: ${i}`}>
+              <div class="wall" style={`background-image: url(${asset(`wallpapers/${f.wall}.jpg`)})`}>
+                <div class="wall-in rise">
+                  <div class="mx-auto max-w-[400px]">
+                    {i === 0 && <ReadAlong client:load />}
+                    {i === 1 && <InProgress client:load />}
+                  </div>
+                </div>
+              </div>
+              <h2 class="mt-4 text-[16px] font-semibold">{f.title}</h2>
+              <p class="mt-1 text-[15px] leading-relaxed text-muted">{f.body}</p>
+            </article>
+          ))
+        }
+      </section>
+
+      <p class="mx-auto max-w-[1180px] px-5 pt-20 pb-16 text-center text-[14px] text-muted sm:px-8">
+        Talks only to Amazon and Audible. No analytics, no account with us.
+      </p>
+    </main>
+
+    <Footer />
+
+    <script>
+      // The headline's system word starts on the visitor's own and then cycles.
+      const rotate = document.querySelector<HTMLElement>('[data-os-rotate]');
+      if (rotate) {
+        const p = ((navigator as Navigator & { userAgentData?: { platform: string } }).userAgentData?.platform || navigator.platform || '').toLowerCase();
+        const words = ['Mac', 'Windows', 'Linux'];
+        let i = p.includes('win') ? 1 : p.includes('linux') ? 2 : 0;
+        const word = rotate.querySelector<HTMLElement>('[data-word]')!;
+        word.textContent = words[i];
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          setInterval(() => {
+            word.classList.add('out');
+            setTimeout(() => {
+              i = (i + 1) % words.length;
+              word.textContent = words[i];
+              word.classList.remove('out');
+            }, 260);
+          }, 2600);
+        }
+      }
+
+      // Each panel rises in once, the first time it scrolls into view.
+      const io = new IntersectionObserver(
+        (entries) =>
+          entries.forEach((e) => {
+            if (!e.isIntersecting) return;
+            e.target.classList.add('in');
+            io.unobserve(e.target);
+          }),
+        { rootMargin: '0px 0px -12% 0px' },
+      );
+      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+    </script>
+  </body>
 </html>

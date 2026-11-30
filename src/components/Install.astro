@@ -1,0 +1,163 @@
+---
+// Install steps for each system. The tab for the visitor's own system is picked before the page paints.
+import { repo } from '../site';
+import apple from '../brand/apple.svg?raw';
+import windows from '../brand/windows.svg?raw';
+import linux from '../brand/linux.svg?raw';
+
+interface Props { id: string }
+const { id } = Astro.props;
+const latest = `${repo}/releases/latest`;
+const dl = `${latest}/download`;
+
+const os = [
+  {
+    key: 'mac',
+    label: 'macOS',
+    icon: apple,
+    methods: [
+      { name: 'Homebrew', command: 'brew install --cask hk-vk/tap/unabridged', where: 'Paste into Terminal.' },
+      { name: 'Script', command: `curl -fsSL ${dl}/install.sh | sh`, where: 'Paste into Terminal.' },
+    ],
+    note: 'Apple silicon, macOS 14 or later.',
+  },
+  {
+    key: 'windows',
+    label: 'Windows',
+    icon: windows,
+    methods: [
+      { name: 'PowerShell', command: `powershell -ExecutionPolicy ByPass -c "irm ${dl}/install.ps1 | iex"`, where: 'Paste into PowerShell. No admin rights needed.' },
+    ],
+    note: 'Windows 10 or 11, 64-bit.',
+  },
+  {
+    key: 'linux',
+    label: 'Linux',
+    icon: linux,
+    methods: [{ name: 'Script', command: `curl -fsSL ${dl}/install.sh | sh`, where: 'Paste into a terminal.' }],
+    note: '',
+  },
+];
+---
+
+<div class="install-card" data-install data-os="mac" id={id}>
+  <div class="os-tabs" role="tablist" aria-label="Your system">
+    <span class="os-pill" aria-hidden="true"></span>
+    {
+      os.map((o) => (
+        <button type="button" class="os-tab" role="tab" id={`${id}-tab-${o.key}`} aria-controls={`${id}-panel-${o.key}`} aria-selected={o.key === 'mac' ? 'true' : 'false'} tabindex={o.key === 'mac' ? 0 : -1} data-os-tab={o.key}>
+          <span class="os-icon" set:html={o.icon} />
+          {o.label}
+        </button>
+      ))
+    }
+  </div>
+  {
+    os.map((o) => (
+      <div class="os-panel" role="tabpanel" id={`${id}-panel-${o.key}`} aria-labelledby={`${id}-tab-${o.key}`} data-os-panel={o.key}>
+        {o.methods.map((m, i) => (
+          <div data-method={`${o.key}-${i}`} data-active={i === 0 ? '' : undefined} style="flex-direction: column">
+            <div class="method-row">
+              <span class="method-label">{m.where}</span>
+              {o.methods.length > 1 && (
+                <span class="method-switch" role="radiogroup" aria-label="Install with">
+                  {o.methods.map((n, j) => (
+                    <button type="button" role="radio" aria-checked={i === j ? 'true' : 'false'} data-pick={`${o.key}-${j}`}>
+                      {n.name}
+                    </button>
+                  ))}
+                </span>
+              )}
+            </div>
+            <button type="button" class="command" data-copy={m.command} aria-label={`Copy: ${m.command}`}>
+              <span class="command-prompt" aria-hidden="true">{o.key === 'windows' ? '>' : '$'}</span>
+              <code>{m.command}</code>
+              <span class="copy-state" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="16" height="16" class="copy-icon">
+                  <rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4" />
+                  <path d="M10.5 3.6V3.3A1.8 1.8 0 0 0 8.7 1.5H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h.3" fill="none" stroke="currentColor" stroke-width="1.4" />
+                </svg>
+                <svg viewBox="0 0 16 16" width="16" height="16" class="copy-done">
+                  <path d="m3 8.5 3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="sr-only" role="status" data-copy-status />
+            </button>
+          </div>
+        ))}
+        <div class="install-foot">
+          <span>{o.note}</span>
+          <a class="releases" href={`${repo}/releases`}>GitHub releases</a>
+        </div>
+      </div>
+    ))
+  }
+</div>
+
+<script is:inline define:vars={{ id }}>
+  // Runs right after the card, before it paints: open the visitor's own system.
+  (() => {
+    const card = document.getElementById(id);
+    const p = (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '').toLowerCase();
+    const ua = navigator.userAgent.toLowerCase();
+    const os = p.includes('win') ? 'windows' : (p.includes('linux') || ua.includes('x11')) && !ua.includes('android') ? 'linux' : 'mac';
+    card.dataset.os = os;
+    card.querySelectorAll('[data-os-tab]').forEach((t) => {
+      const on = t.dataset.osTab === os;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+    });
+  })();
+</script>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-install]').forEach((card) => {
+    const tabs = [...card.querySelectorAll<HTMLButtonElement>('[data-os-tab]')];
+    const select = (tab: HTMLButtonElement, focus = false) => {
+      card.dataset.os = tab.dataset.osTab;
+      tabs.forEach((t) => {
+        t.setAttribute('aria-selected', String(t === tab));
+        t.tabIndex = t === tab ? 0 : -1;
+      });
+      if (focus) tab.focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (e) => {
+        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        select(tabs[(i + step + tabs.length) % tabs.length], true);
+      });
+    });
+
+    card.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const key = b.dataset.pick!;
+        const panel = b.closest('[data-os-panel]')!;
+        panel.querySelectorAll<HTMLElement>('[data-method]').forEach((m) => {
+          m.toggleAttribute('data-active', m.dataset.method === key);
+          m.querySelectorAll('[data-pick]').forEach((p) => p.setAttribute('aria-checked', String((p as HTMLElement).dataset.pick === key)));
+        });
+      });
+    });
+
+    card.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
+      let timer: ReturnType<typeof setTimeout>;
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(button.dataset.copy!);
+        } catch {
+          return;
+        }
+        button.dataset.copied = '';
+        button.querySelector('[data-copy-status]')!.textContent = 'Copied';
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          delete button.dataset.copied;
+          button.querySelector('[data-copy-status]')!.textContent = '';
+        }, 1600);
+      });
+    });
+  });
+</script>
