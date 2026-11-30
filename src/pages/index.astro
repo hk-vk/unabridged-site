@@ -31,7 +31,7 @@ const jsonLd = {
 
 const points = [
   { icon: 'subtitle', text: 'Read along as the narrator speaks' },
-  { icon: 'download', text: 'Listen offline' },
+  { icon: 'pip', text: 'A mini player that floats over your work' },
   { icon: 'refresh', text: 'Pick up where you left off on your phone' },
 ];
 
@@ -92,8 +92,8 @@ const features = [
             The ultimate Audible client<br />
             for <span class="os-rotate" data-os-rotate><span data-word>Mac</span></span>
           </h1>
-          <p class="mt-5 max-w-[38ch] text-[18px] leading-[1.5] text-muted">Your whole Audible library in a fast, native app. Free and open source.</p>
-          <ul class="points mt-6">
+          <p class="mt-5 max-w-[38ch] text-[17px] leading-[1.5] text-muted">Your whole Audible library, offline, in a fast native app. Free and open source.</p>
+          <ul class="points mt-7">
             {points.map((pt) => (
               <li><span class="pt-icon" style={`--icon: url(${asset(`icons/${pt.icon}.svg`)})`} />{pt.text}</li>
             ))}
@@ -105,7 +105,7 @@ const features = [
         <div class="reveal hidden md:block" style="--i: 1">
           <div class="wall" style={`background-image: url(${asset('wallpapers/sand.jpg')})`}>
             <div class="wall-in rise" style="padding: 44px 40px">
-              <MiniPlayer client:load startOpen />
+              <MiniPlayer client:load autoOpen expand />
             </div>
           </div>
         </div>
@@ -145,16 +145,19 @@ const features = [
     <Footer />
 
     <script>
-      // The headline's system word starts on the visitor's own and then cycles.
+      // The headline's system word shows the other two once, then settles on the visitor's own, as the install card does.
       const rotate = document.querySelector<HTMLElement>('[data-os-rotate]');
       if (rotate) {
-        const p = ((navigator as Navigator & { userAgentData?: { platform: string } }).userAgentData?.platform || navigator.platform || '').toLowerCase();
+        const p = ((navigator as Navigator & { userAgentData?: { platform: string } }).userAgentData?.platform || navigator.platform || navigator.userAgent || '').toLowerCase();
+        const ua = navigator.userAgent.toLowerCase();
         const words = ['Mac', 'Windows', 'Linux'];
-        let i = p.includes('win') ? 1 : p.includes('linux') ? 2 : 0;
+        let i = p.includes('win') ? 1 : (p.includes('linux') || ua.includes('x11')) && !ua.includes('android') ? 2 : 0;
+        let steps = 0;
         const word = rotate.querySelector<HTMLElement>('[data-word]')!;
         word.textContent = words[i];
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          setInterval(() => {
+          const timer = setInterval(() => {
+            if (++steps === words.length) clearInterval(timer);
             word.classList.add('out');
             setTimeout(() => {
               i = (i + 1) % words.length;

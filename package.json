@@ -10,7 +10,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "og": "\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 --virtual-time-budget=15000 --run-all-compositor-stages-before-draw --screenshot=public/og.png http://localhost:4391/og"
+    "og": "\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 --virtual-time-budget=15000 --run-all-compositor-stages-before-draw --screenshot=public/og.png http://localhost:4391/og",
+    "deploy": "astro build && npx -y wrangler@4.166.0 deploy"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { BOOKS, BOOK, UI, ON, Icon, Lights, Scaled, clock, cover, spokenAt, useOnScreen, useReducedMotion, usePlayClock, TRANSCRIPTS } from './kit';
 import MiniPlayer from './MiniPlayer';
 import { PlayIcon } from './kit';
@@ -44,6 +45,16 @@ function Desktop() {
   const [reading, setReading] = useState(false);
   const [touched, setTouched] = useState(false);
   const [t] = usePlayClock(onScreen && playing, 10);
+
+  // The hero's mini player maximizes into this window and arrives on read along.
+  useEffect(() => {
+    const arrive = () => flushSync(() => {
+      setTouched(true);
+      setReading(true);
+    });
+    window.addEventListener('unabridged:read-along', arrive);
+    return () => window.removeEventListener('unabridged:read-along', arrive);
+  }, []);
   const [base, setBase] = useState({ line: 2, at: 0 });
   const spoken = spokenAt(lines, (t - base.at) * speed, base.line);
 
@@ -85,7 +96,7 @@ function Desktop() {
     <div ref={ref} className="wall" style={{ backgroundImage: 'url(/wallpapers/sky.jpg)' }}>
       <Scaled width={1400} height={900}>
         <MenuBar time={clock(left)} />
-        <div className="rise" style={{ position: 'absolute', left: 80, top: 66, width: W, height: H }}>
+        <div className="rise" data-full-player style={{ position: 'absolute', left: 80, top: 66, width: W, height: H }}>
           <div
             style={{
               position: 'absolute', inset: 0, overflow: 'hidden', borderRadius: 14, color: ON.on, fontFamily: UI,

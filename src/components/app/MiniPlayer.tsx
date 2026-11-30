@@ -11,7 +11,34 @@ const INSET = 14, COVER_PILL = 104, COVER_CHIP = 44, TRANSPORT = 57;
 const SHEET = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const T = `500ms ${SHEET}`;
 
-export default function MiniPlayer({ startOpen = false, autoOpen = false }: { startOpen?: boolean; autoOpen?: boolean }) {
+/** Opens the full player further down the page: the mini player morphs into its window, like the app's maximize. */
+function openFullPlayer(from: HTMLElement | null) {
+  const to = document.querySelector<HTMLElement>('[data-full-player]');
+  if (!from || !to) return;
+  const reveal = to.closest('.reveal');
+  const show = () => {
+    // Skip the panel's own rise so the morph lands on a visible window.
+    reveal?.querySelectorAll<HTMLElement>('.wall, .rise').forEach((el) => (el.style.transition = 'none'));
+    reveal?.classList.add('in');
+    to.scrollIntoView({ block: 'center', behavior: 'instant' });
+    window.dispatchEvent(new Event('unabridged:read-along'));
+  };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !document.startViewTransition) {
+    show();
+    return;
+  }
+  from.style.setProperty('view-transition-name', 'player');
+  const vt = document.startViewTransition(() => {
+    from.style.removeProperty('view-transition-name');
+    to.style.setProperty('view-transition-name', 'player');
+    show();
+  });
+  vt.finished.finally(() => to.style.removeProperty('view-transition-name'));
+}
+
+export default function MiniPlayer({ startOpen = false, autoOpen = false, expand = false }: { startOpen?: boolean; autoOpen?: boolean; expand?: boolean }) {
+  const card = useRef<HTMLDivElement>(null);
   const [ref, onScreen] = useOnScreen<HTMLDivElement>();
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(startOpen);
@@ -43,7 +70,7 @@ export default function MiniPlayer({ startOpen = false, autoOpen = false }: { st
     <div ref={ref} style={{ width: '100%', maxWidth: WIDTH * 1.25, marginInline: 'auto' }}>
       <Scaled width={WIDTH} height={OPEN}>
         <div
-         
+          ref={card}
           style={{
             position: 'absolute', left: 0, top: 0, width: WIDTH, height: lerp(PILL, OPEN), borderRadius: 16, overflow: 'hidden',
             fontFamily: UI, color: ON.on, transition: `height ${T}`,
@@ -78,7 +105,7 @@ export default function MiniPlayer({ startOpen = false, autoOpen = false }: { st
                 setTouched(true);
                 setOpen((v) => !v);
               }, open)}
-              <span style={{ opacity: extras, transition: 'opacity 150ms ease' }}>{iconButton('maximize', 'Open full player')}</span>
+              <span style={{ opacity: expand ? 1 : extras, transition: 'opacity 150ms ease' }}>{iconButton('maximize', 'Open full player', expand ? () => openFullPlayer(card.current) : undefined)}</span>
               {iconButton('cancel', 'Close mini player')}
             </div>
           </div>

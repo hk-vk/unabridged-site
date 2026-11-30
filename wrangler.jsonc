@@ -1,0 +1,7 @@
+{
+  // A static site on Cloudflare Workers: the Astro build in dist/, served at unabridged.hari.works.
+  "name": "unabridged-site",
+  "compatibility_date": "2026-11-20",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "unabridged.hari.works", "custom_domain": true }]
+}

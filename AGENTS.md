@@ -3,7 +3,7 @@
 Landing page for Unabridged (the app lives in ../better-audible, repo hk-vk/unabridged). Astro 7 + Tailwind 4 + React islands,
 modelled on BadgeBar's site (../Menubar-notifs/apps/web).
 
-- Dev: `npm run dev` · Build: `npm run build` (output in dist/) · Deploy: GitHub Pages via .github/workflows/deploy.yml
+- Dev: `npm run dev` · Build: `npm run build` (output in dist/) · Deploy: `npm run deploy` (Cloudflare Workers static assets, wrangler.jsonc, custom domain unabridged.hari.works). `cf deploy` tries to add the Astro Cloudflare adapter and `cf pages deploy` is unsupported, so this uses wrangler.
 - The page is black and white. Only the code-drawn app (src/components/app/*) uses the app's colours, from the app's
   docs/design-spec.md: Ember accent, cover-derived player fields, Allo / Literata / Geist Pixel.
 - No videos or screenshots: every visual is the app drawn in code from the current views in
