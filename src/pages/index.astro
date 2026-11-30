@@ -73,14 +73,14 @@ const features = [
     <ThemeScript />
   </head>
   <body>
-    <header class="mx-auto flex h-16 max-w-[1180px] items-center justify-between px-5 sm:px-8">
-      <a href="#" class="wordmark flex items-center gap-2.5 text-[17px]">
-        <img src={asset('icon-light.png')} alt="" class="size-8 dark:hidden" />
-        <img src={asset('icon-dark.png')} alt="" class="hidden size-8 dark:block" />
+    <header class="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 px-5 sm:px-8">
+      <a href="#" class="wordmark flex min-w-0 items-center gap-2.5 whitespace-nowrap text-[17px]">
+        <img src={asset('icon-light.png')} alt="" class="size-8 shrink-0 dark:hidden" />
+        <img src={asset('icon-dark.png')} alt="" class="hidden size-8 shrink-0 dark:block" />
         Unabridged
       </a>
-      <nav class="flex items-center gap-5 text-[14px]">
-        <a href={repo} class="flex items-center gap-2 text-muted transition-colors hover:text-ink"><span class="brand size-[17px]" set:html={github} />GitHub</a>
+      <nav class="flex shrink-0 items-center gap-3 text-[14px] sm:gap-5">
+        <a href={repo} aria-label="GitHub" class="flex size-10 items-center justify-center gap-2 text-muted transition-colors hover:text-ink sm:size-auto"><span class="brand size-[18px] sm:size-[17px]" set:html={github} /><span class="hidden sm:inline">GitHub</span></a>
         <a href="#install-top" class="btn btn-primary btn-small">Download</a>
       </nav>
     </header>
