@@ -1,0 +1,90 @@
+---
+import '../styles/global.css';
+import ThemeScript from '../components/ThemeScript.astro';
+import Footer from '../components/Footer.astro';
+import { repo, asset } from '../site';
+import { releases } from '../changelog';
+import github from '../brand/github.svg?raw';
+
+const site = Astro.site!;
+const all = await releases();
+const title = 'Changelog · Unabridged';
+const description = `What's new in each version of Unabridged, the open source Audible client for Mac, Windows and Linux. Latest: ${all[0]?.version}.`;
+const pageUrl = new URL(asset('changelog/'), site).href;
+const ogImage = new URL(asset('og.png'), site).href;
+const day = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: title,
+  description,
+  url: pageUrl,
+  about: { '@type': 'SoftwareApplication', name: 'Unabridged', softwareVersion: all[0]?.version, operatingSystem: 'macOS, Windows, Linux', applicationCategory: 'MultimediaApplication' },
+  ...(all[0]?.date ? { dateModified: iso(all[0].date) } : {}),
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <link rel="icon" href={asset('icon-light.png')} media="(prefers-color-scheme: light)" />
+    <link rel="icon" href={asset('icon-dark.png')} media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
+    <ThemeScript />
+  </head>
+  <body>
+    <header class="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 px-5 sm:px-8">
+      <a href={asset('')} class="wordmark flex min-w-0 items-center gap-2.5 whitespace-nowrap text-[17px]">
+        <img src={asset('icon-light.png')} alt="" class="size-8 shrink-0 dark:hidden" />
+        <img src={asset('icon-dark.png')} alt="" class="hidden size-8 shrink-0 dark:block" />
+        Unabridged
+      </a>
+      <nav class="flex shrink-0 items-center gap-3 text-[14px] sm:gap-5">
+        <a href={repo} aria-label="GitHub" class="flex size-10 items-center justify-center gap-2 text-muted transition-colors hover:text-ink sm:size-auto"><span class="brand size-[18px] sm:size-[17px]" set:html={github} /><span class="hidden sm:inline">GitHub</span></a>
+        <a href={asset('#install-top')} class="btn btn-primary btn-small">Download</a>
+      </nav>
+    </header>
+
+    <main class="mx-auto max-w-[860px] px-5 pb-8 sm:px-8">
+      <h1 class="display mt-12 text-[clamp(2rem,4vw,2.75rem)] md:mt-16">Changelog</h1>
+      <p class="mt-3 mb-10 text-[17px] leading-[1.5] text-muted">What’s new in each version of Unabridged. The app updates itself, or <a href={`${repo}/releases/latest`} class="text-ink underline underline-offset-4">download the latest release</a>.</p>
+
+      {all.map((r) => (
+        <section id={`v${r.version}`} class="grid scroll-mt-6 gap-3 border-t border-line py-8 md:grid-cols-[160px_1fr] md:gap-8">
+          <div class="flex items-baseline gap-3 md:sticky md:top-6 md:flex-col md:gap-1 md:self-start">
+            <h2 class="text-[20px] font-semibold tracking-[-0.02em]"><a href={`#v${r.version}`}>{r.version}</a></h2>
+            {r.date && <time datetime={iso(r.date)} class="text-[13.5px] text-muted">{day(r.date)}</time>}
+          </div>
+          <div class="notes" set:html={r.html} />
+        </section>
+      ))}
+    </main>
+
+    <Footer />
+  </body>
+</html>
+
+<style>
+  .notes :global(p) { margin: 0 0 12px; font-size: 15.5px; line-height: 1.55; }
+  .notes :global(ul) { display: flex; flex-direction: column; gap: 14px; }
+  .notes :global(li) { font-size: 15.5px; line-height: 1.55; color: var(--color-muted); }
+  .notes :global(strong) { color: var(--color-ink); font-weight: 500; }
+  .notes :global(a) { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+  .notes :global(code) { font-family: var(--font-mono); font-size: 0.88em; }
+</style>

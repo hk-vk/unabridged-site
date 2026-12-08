@@ -1,5 +1,5 @@
 ---
-import { repo } from '../site';
+import { repo, asset } from '../site';
 ---
 
 <footer class="mx-auto max-w-[1120px] border-t border-line px-5 pt-6 pb-10 text-[14px] text-muted sm:px-8">
@@ -7,6 +7,7 @@ import { repo } from '../site';
     <nav class="flex flex-wrap items-center gap-x-6 gap-y-2">
       <span class="wordmark text-[15px] text-ink">Unabridged</span>
       <a href={repo} class="transition-colors hover:text-ink">GitHub</a>
+      <a href={asset('changelog/')} class="transition-colors hover:text-ink">Changelog</a>
       <a href={`${repo}/releases`} class="transition-colors hover:text-ink">Releases</a>
       <a href="https://github.com/sponsors/hk-vk" class="transition-colors hover:text-ink">Sponsor</a>
     </nav>
