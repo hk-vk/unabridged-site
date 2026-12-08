@@ -7,7 +7,8 @@ import NowPlaying from '../components/app/NowPlaying';
 import ReadAlong from '../components/app/ReadAlong';
 import MiniPlayer from '../components/app/MiniPlayer';
 import InProgress from '../components/app/InProgress';
-import { repo, asset } from '../site';
+import { repo, asset, coffee, sponsor } from '../site';
+import heartIcon from '../brand/heart.svg?raw';
 import github from '../brand/github.svg?raw';
 
 const site = Astro.site!;
@@ -101,6 +102,11 @@ const features = [
           </ul>
           <div class="mt-8">
             <Install id="install-top" />
+            <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-muted">
+              <span>Like Unabridged?</span>
+              <a href={coffee} class="inline-flex items-center gap-1.5 text-ink transition-opacity hover:opacity-70"><img src={asset('brand/buymeacoffee.png')} alt="" width="16" height="16" class="size-4 rounded-[4px]" />Buy me a coffee</a>
+              <a href={sponsor} class="inline-flex items-center gap-1.5 text-ink transition-opacity hover:opacity-70"><span class="brand size-[14px] text-[#db61a2]" set:html={heartIcon} />Sponsor on GitHub</a>
+            </p>
           </div>
         </div>
         <div class="reveal hidden md:block" style="--i: 1">
