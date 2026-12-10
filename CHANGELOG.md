@@ -1,0 +1,86 @@
+# Changelog
+
+What changed in each release of Unabridged. The release workflow copies a version's section into its GitHub release notes.
+
+Add each change to **Unreleased** when it lands. When tagging, rename that heading to the version (for example `## 0.3.6`) and start a new empty Unreleased section above it.
+
+## Unreleased
+
+## 0.3.7
+
+- **Sharper numbers.** The percentages on the In progress page and the value in the speed picker now use the regular interface font instead of the pixel font, so they no longer look blocky.
+- **Finished books sync with Audible.** Books you mark as finished in the Audible app or on the website now show as finished here, under Finished and with a Finished label in your library. A book page has Mark as finished and Mark as unfinished, and the change reaches Audible too. If you're offline it's sent the next time the library refreshes.
+- **Windows: buffering isn't stopping.** While a streamed book waits for data, the app now shows Loading… and still knows it's playing. Before, it treated the wait as a stop, so reaching the end of the book later wasn't noticed.
+- **Right-click a book** in your library, on Home or in In progress for Play, Details, Mark as finished, Download or Show in Finder, and Companion PDF. Library rows also have a check button to mark a book finished.
+- **Finishing a book marks it finished.** When playback reaches the end of the last chapter, the book is marked finished here and on Audible, and Now Playing turns into a book-complete screen with books to go on to from your library. On another page, a popup in the corner leads to it.
+
+## 0.3.6
+
+- **Companion PDFs.** Books that come with a PDF of maps, charts, notes or course material have a Companion PDF button on the book page and a PDF icon in Now playing, so you can open it while you listen. It downloads once and opens in a full-page reader with the player still at the bottom.
+- **A reader that feels like a PDF viewer.** Pages fit the window and scroll in one column. Zoom with a pinch, ⌘+ and ⌘− (⌘0 fits the page again), ⌘ and scroll, or the − and + in the header. Pages are redrawn sharper when you zoom in. The arrow keys, Page Up, Page Down, Home and End scroll, the header shows the page you're on, and each book remembers its page and zoom.
+- **Select and copy text from the PDF** on macOS: drag to select, double-click a word, triple-click a line, or ⌘A for everything, then ⌘C.
+- **Open the PDF elsewhere.** Open in Preview (Open in PDF viewer on Windows and Linux) hands the file to your usual app. On Linux, pages are drawn with `pdftoppm` from poppler-utils; without it the reader says so and opens the PDF in your default viewer instead.
+- **Time left follows your speed.** At 2×, a 4-hour book now shows about 2 hours left. The sleep timer's end-of-chapter wait and the Almost done tag count time the same way.
+
+## 0.3.5
+
+- **Read along without spoilers.** Lines ahead of the narrator can be shown, faded, blurred, dotted, covered with blocks or hidden, and each one is revealed as it's read. The line being read can sit at the top, middle or bottom of the view.
+- **One Aa menu for read along.** Text size, where the current line sits and how lines ahead look are all in the Aa button under the transcript.
+- **Choose the speech engine.** Settings, Speech recognition picks Automatic, Apple or a Whisper model. A Whisper model that isn't downloaded yet asks before downloading.
+- **Keyboard shortcuts.** Space plays and pauses, and the left and right arrows skip back and forward 30 seconds.
+- **Close the transcript search.** The search bar has a close button, and ⌘F (Ctrl+F) opens and closes it.
+
+## 0.3.4
+
+- **What's playing shows up in your system's media controls.** The book, its cover and your place in it appear in Control Center and the Now Playing widget on macOS, in Windows' media controls with play, pause and skip buttons on the taskbar preview, and in the media controls of Linux desktops.
+- **Your book in the Dock.** Turn on Settings, Show the book in the Dock, and while a book is loaded the Dock icon becomes its cover with a bar for the chapter's progress. It changes smoothly from the app icon and back, and the bar moves as you listen.
+
+## 0.3.3
+
+- **Unabridged for Windows and Linux.** Install with one line in a terminal (see the README), or with the Windows setup or Linux download below. Both update themselves: when a new version is ready, "Update ready" appears in the sidebar.
+- **Read along is much faster on Windows.** The speech engine was being built without compiler optimizations; text now appears within a couple of seconds on a GPU.
+- **Switching speech models is instant.** Fast and Most accurate both stay downloaded, so switching back doesn't download again, and a first download shows its progress. Fast is marked Recommended on Windows and Linux.
+- **Read along keeps its work.** Every line is saved as it's transcribed, so leaving a chapter halfway and coming back carries on instead of starting over.
+
+## 0.3.2
+
+- **Chapters, parts and sections.** The chapter list shows a book's structure: parts as headings, and sections folded under their chapter, opened with a chevron. The chapter playing opens by itself. "Chapter 3 of 16" counts real chapters, not every section.
+- **The progress bar shows a chapter's sections.** The bar covers the whole chapter and splits into its sections; hover one to see its name.
+- **Sleep after several chapters.** The end-of-chapter sleep timer has − and + to stop after 2, 3 or more chapters.
+- **Continue listening is in order.** Books in progress are ordered by when you last listened, not when you bought them.
+- **The player keeps its chapter** in books whose chapters have sections.
+
+## 0.3.1
+
+- **Voices sound natural at faster speeds.** Above 1× narration could warble or stutter. It now stays clear at every speed, for streamed and downloaded books.
+
+## 0.3.0
+
+- **Read along on macOS 14 and 15.** Macs without Apple's speech recognition (it needs macOS 26) now read along too, with an open Whisper model that runs on your Mac. The first time, choose **Most accurate** (575 MB) or **Smaller** (265 MB) and it downloads once.
+- **Sponsor.** If you enjoy Unabridged, you can now support it on [GitHub Sponsors](https://github.com/sponsors/hk-vk).
+
+## 0.2.0
+
+- **Stream any book.** Play starts a book straight away without downloading it first. Downloading is now optional: a small download icon next to Play saves the book for offline listening. Recently streamed parts are cached, so going back over a stretch doesn't fetch it again.
+- **The player opens at once.** Pressing Play takes you straight to Now Playing, which loads the book there. Skips pressed while it loads count from where you left off.
+- **Read along on streamed books.** Read along fetches the chapter you're in, then transcribes it as before. The first lines appear within seconds, and it stops working on a chapter you've moved away from.
+- **Search the transcript.** The search button next to the chapter name (or ⌘F) finds a word in the chapter, or a chapter by name; pick a match to jump there.
+- **Read along keeps up on slow connections.** Chapters are fetched in small pieces, several at once, and the next two chapters are made ready while you listen.
+- **Recovers from a dropped connection.** A stream that stalls reconnects by itself, and Play on a book that failed to load tries again from where it got to.
+- **Sign-in no longer gets stuck.** If the app doesn't move on after you sign in with Amazon, "Not continuing? Paste the address yourself" shows what Amazon's error page looks like and where to copy its address, with a box to paste it into.
+- **Progress shows where you are.** Percent and time left follow your place on this Mac, not Audible's last saved figure, which could lag far behind.
+
+## 0.1.0
+
+The first public release: a native Mac app for your Audible library.
+
+- **Your whole library, natively.** Library, In progress, On this Mac, Bookmarks, Authors, Series and Finished, with search across titles, authors and narrators.
+- **Progress you can see at a glance.** Progress bars on covers, a chapter bar for the book you're playing, and "Almost done" when a book is nearly finished.
+- **A player built around chapters.** Each book's player takes its colour from the cover. Skip 30 seconds, change speed from 0.75× to 2.5×, set a sleep timer for minutes or the end of the chapter, and add bookmarks.
+- **Read along.** An on-device transcript follows the narration; click a line to jump there, and change the text size with ⌘+ and ⌘−. Needs macOS 26.
+- **Mini player.** A small floating window that stays above your other apps.
+- **Pick up where you left off.** Your position syncs with Audible, so you can move between your Mac and your phone.
+- **Offline listening.** Download books to your Mac and play them without a connection.
+- **Explore.** Browse Audible's catalog and new releases.
+- **Looks right on your Mac.** Light, dark or automatic, five accent colours, and a light or dark app icon.
+- **Automatic updates.** Checks once a day; Settings → About has Check for Updates….

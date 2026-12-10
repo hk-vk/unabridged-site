@@ -2,21 +2,20 @@ import { readFile } from 'node:fs/promises';
 import { marked } from 'marked';
 import { repo } from './site';
 
-// The changelog lives in the app repo. The site reads it when it builds, so
-// /changelog is plain HTML that search engines can read, and a redeploy after
-// each release brings it up to date. Release dates come from GitHub releases.
+// CHANGELOG.md at the root of this repo is a copy of the app's. The app's
+// release workflow commits a fresh copy after each release, and that push
+// makes Cloudflare (Workers Builds) rebuild and deploy the site. The page is
+// plain HTML that search engines can read. Release dates come from GitHub
+// releases.
 
 export type Release = { version: string; date?: Date; html: string };
 
 const slug = repo.replace('https://github.com/', '');
 
-async function source(): Promise<string> {
-  try {
-    const res = await fetch(`https://raw.githubusercontent.com/${slug}/main/CHANGELOG.md`);
-    if (res.ok) return await res.text();
-  } catch {}
-  // Offline: the app checked out next to this site.
-  return readFile(new URL('../../better-audible/CHANGELOG.md', import.meta.url), 'utf8');
+function source(): Promise<string> {
+  // Relative to the repo root, where the build runs (import.meta.url points
+  // into the bundled output).
+  return readFile('CHANGELOG.md', 'utf8');
 }
 
 async function dates(): Promise<Map<string, Date>> {
