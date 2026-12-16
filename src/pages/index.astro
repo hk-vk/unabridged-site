@@ -8,10 +8,12 @@ import ReadAlong from '../components/app/ReadAlong';
 import MiniPlayer from '../components/app/MiniPlayer';
 import InProgress from '../components/app/InProgress';
 import { repo, asset, coffee, sponsor } from '../site';
+import { downloads } from '../downloads';
 import heartIcon from '../brand/heart.svg?raw';
 import github from '../brand/github.svg?raw';
 
 const site = Astro.site!;
+const count = await downloads();
 const title = 'Unabridged: the ultimate Audible client for Mac, Windows and Linux';
 const description = 'A free, open source Audible client for Mac, Windows and Linux. Listen offline, read along as the narrator speaks, and pick up on your phone.';
 const pageUrl = new URL(asset(''), site).href;
@@ -96,7 +98,7 @@ const features = [
             The ultimate Audible client<br />
             for <span class="os-rotate" data-os-rotate><span data-word>Mac</span></span>
           </h1>
-          <p class="mt-5 max-w-[38ch] text-[17px] leading-[1.5] text-muted">Your whole Audible library, offline, in a fast native app. Free and open source.</p>
+          <p class="mt-5 max-w-[38ch] text-[17px] leading-[1.5] text-muted">Your whole Audible library, offline, in a fast native app. {count ? <>Free, open source, and downloaded <span class="font-medium text-ink">{count} times</span>.</> : 'Free and open source.'}</p>
           <ul class="points mt-7">
             {points.map((pt) => (
               <li><span class="pt-icon" style={`--icon: url(${asset(`icons/${pt.icon}.svg`)})`} />{pt.text}</li>
