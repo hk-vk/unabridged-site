@@ -1,7 +1,10 @@
 {
   // A static site on Cloudflare Workers: the Astro build in dist/, served at unabridged.hari.works.
+  // worker/index.ts rebuilds the site daily at 03:00 UTC through a deploy hook (secret DEPLOY_HOOK).
   "name": "unabridged-site",
   "compatibility_date": "2026-11-20",
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
+  "main": "./worker/index.ts",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page" },
+  "triggers": { "crons": ["0 3 * * *"] },
   "routes": [{ "pattern": "unabridged.hari.works", "custom_domain": true }]
 }
