@@ -1,14 +1,22 @@
 // The site's Worker. Pages are static files served before this code runs; the
-// Worker only adds a daily rebuild, so the download count under the headline
-// stays current. DEPLOY_HOOK is a Worker secret, never part of the build.
+// Worker adds a daily rebuild, so the download count under the headline stays
+// current, and /api/feedback, where the app sends feedback (worker/feedback.ts).
+// DEPLOY_HOOK and the GITHUB_APP_* keys are Worker secrets, never part of the build.
 
-interface Env {
+import { handleFeedback, type FeedbackEnv } from './feedback';
+
+export { FeedbackGate } from './gate';
+
+interface Env extends FeedbackEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
   DEPLOY_HOOK?: string;
 }
 
 export default {
   fetch(request: Request, env: Env) {
+    if (new URL(request.url).pathname === '/api/feedback') {
+      return handleFeedback(request, env);
+    }
     return env.ASSETS.fetch(request);
   },
 

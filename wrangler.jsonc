@@ -1,10 +1,39 @@
 {
   // A static site on Cloudflare Workers: the Astro build in dist/, served at unabridged.hari.works.
-  // worker/index.ts rebuilds the site daily at 03:00 UTC through a deploy hook (secret DEPLOY_HOOK).
+  // worker/index.ts rebuilds the site daily at 03:00 UTC through a deploy hook (secret DEPLOY_HOOK),
+  // and takes the app's feedback at POST /api/feedback (worker/feedback.ts), which the
+  // FeedbackGate Durable Object (worker/gate.ts) files as an issue in the private FEEDBACK_REPO
+  // as the "Unabridged Feedback" GitHub App (secrets GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID,
+  // GITHUB_APP_KEY).
   "name": "unabridged-site",
   "compatibility_date": "2026-11-20",
   "main": "./worker/index.ts",
-  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // /api/* never matches a page, so the Worker answers it rather than the 404 page.
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "FEEDBACK_REPO": "hk-vk/unabridged-feedback"
+  },
+  // Variables set in the dashboard survive deploys (pushes and the daily rebuild). The off
+  // switch is one: set FEEDBACK_ENABLED to "off" there, or delete the GITHUB_APP_KEY secret.
+  "keep_vars": true,
+  // Approximate and per Cloudflare location: a first line against bursts. The exact daily
+  // caps are in the gate.
+  "ratelimits": [
+    { "name": "FEEDBACK_PER_SENDER", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },
+    { "name": "FEEDBACK_ALL", "namespace_id": "4102", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "FEEDBACK_GATE", "class_name": "FeedbackGate" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FeedbackGate"] }],
+  // Keep what the Worker logs (GitHub status lines only), not a log line per request: those
+  // hold request headers, which include the visitor's IP address.
+  "observability": { "logs": { "enabled": true, "invocation_logs": false } },
   "triggers": { "crons": ["0 3 * * *"] },
   "routes": [{ "pattern": "unabridged.hari.works", "custom_domain": true }]
 }
