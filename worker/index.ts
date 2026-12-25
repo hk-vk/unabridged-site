@@ -1,21 +1,25 @@
-// The site's Worker. Pages are static files served before this code runs; the
-// Worker adds a daily rebuild, so the download count under the headline stays
-// current, and /api/feedback, where the app sends feedback (worker/feedback.ts).
+// The site's Worker. Static pages are served before this code runs; the Worker
+// handles the daily rebuild cron, POST /api/feedback (worker/feedback.ts), and
+// Edge SSR + 24h caching for /listening book preview links (worker/listening.ts).
 // DEPLOY_HOOK and the GITHUB_APP_* keys are Worker secrets, never part of the build.
 
 import { handleFeedback, type FeedbackEnv } from './feedback';
+import { handleListening, type ListeningEnv } from './listening';
 
 export { FeedbackGate } from './gate';
 
-interface Env extends FeedbackEnv {
-  ASSETS: { fetch(request: Request): Promise<Response> };
+interface Env extends FeedbackEnv, ListeningEnv {
   DEPLOY_HOOK?: string;
 }
 
 export default {
-  fetch(request: Request, env: Env) {
-    if (new URL(request.url).pathname === '/api/feedback') {
+  fetch(request: Request, env: Env, ctx: ExecutionContext) {
+    const pathname = new URL(request.url).pathname;
+    if (pathname === '/api/feedback') {
       return handleFeedback(request, env);
+    }
+    if (pathname === '/listening' || pathname === '/listening/') {
+      return handleListening(request, env, ctx);
     }
     return env.ASSETS.fetch(request);
   },

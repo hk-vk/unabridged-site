@@ -13,6 +13,15 @@ interface DurableObjectState {
   storage: DurableObjectStorage;
 }
 
+interface ExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
+  passThroughOnException(): void;
+}
+
+interface CacheStorage {
+  readonly default: Cache;
+}
+
 declare module 'cloudflare:workers' {
   export abstract class DurableObject<Env = unknown> {
     protected ctx: DurableObjectState;

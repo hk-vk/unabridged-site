@@ -12,8 +12,8 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    // /api/* never matches a page, so the Worker answers it rather than the 404 page.
-    "run_worker_first": ["/api/*"]
+    // /api/* never matches a page, and /listening renders book metadata at the edge with 24h cache.
+    "run_worker_first": ["/api/*", "/listening", "/listening/*"]
   },
   "vars": {
     "FEEDBACK_REPO": "hk-vk/unabridged-feedback"
