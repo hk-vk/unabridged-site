@@ -36,6 +36,20 @@ interface AudibleCatalogResult {
   description: string | null;
 }
 
+interface MetaBadge {
+  icon: 'mic' | 'clock' | 'calendar' | 'book';
+  text: string;
+}
+
+interface BookLink {
+  href: string;
+  label: string;
+  sub: string;
+  icon: string;
+  fullbleed?: boolean;
+  primary?: boolean;
+}
+
 interface ResolvedBook {
   title: string;
   author: string;
@@ -43,14 +57,13 @@ interface ResolvedBook {
   market: string;
   coverUrl: string | null;
   isSquareCover: boolean;
-  metaItems: string[];
+  metaItems: MetaBadge[];
   summary: string;
-  primaryCta: { href: string; label: string } | null;
-  secondaryLinks: Array<{ href: string; label: string }>;
+  links: BookLink[];
   hasAffiliateLink: boolean;
 }
 
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 
 const DEFAULT_SUMMARY =
   'Shared from a listening session in Unabridged. Listen to your Audible library or DRM-free audiobooks offline on Mac, Windows and Linux.';
@@ -255,37 +268,30 @@ async function resolveBook(
     isSquareCover = true;
   }
 
-  const metaItems: string[] = [];
-  if (audible?.narrator) metaItems.push(`Narrated by ${audible.narrator}`);
-  if (audible?.runtimeMin) metaItems.push(formatRuntime(audible.runtimeMin));
-  if (doc?.first_publish_year) metaItems.push(`First published ${doc.first_publish_year}`);
-  else if (itunes?.year) metaItems.push(`Released ${itunes.year}`);
-  else if (audible?.year) metaItems.push(`Released ${audible.year}`);
-  if (isbn) metaItems.push(`ISBN ${isbn}`);
-  else if (asin) metaItems.push(`ASIN ${asin}`);
+  const metaItems: MetaBadge[] = [];
+  if (audible?.narrator) metaItems.push({ icon: 'mic', text: audible.narrator });
+  if (audible?.runtimeMin) metaItems.push({ icon: 'clock', text: formatRuntime(audible.runtimeMin) });
+  if (doc?.first_publish_year) metaItems.push({ icon: 'calendar', text: String(doc.first_publish_year) });
+  else if (itunes?.year) metaItems.push({ icon: 'calendar', text: itunes.year });
+  else if (audible?.year) metaItems.push({ icon: 'calendar', text: audible.year });
   if (!audible?.runtimeMin && doc?.number_of_pages_median) {
-    metaItems.push(`${doc.number_of_pages_median} pages`);
+    metaItems.push({ icon: 'book', text: `${doc.number_of_pages_median} pages` });
   } else if (!audible?.narrator && itunes?.genre) {
-    metaItems.push(itunes.genre);
+    metaItems.push({ icon: 'book', text: itunes.genre });
   }
-  if (!metaItems.length) metaItems.push('Shared from Unabridged');
 
-  const directAudible = asin
-    ? {
-        href: `https://www.audible.${domain}/pd/${encodeURIComponent(asin)}`,
-        label: domain === 'com' ? 'View on Audible' : `View on Audible (${domain})`,
-      }
-    : null;
-  const olHref = doc?.key ? safeHttpsUrl(`https://openlibrary.org${doc.key}`) : null;
-
-  let primaryCta: { href: string; label: string } | null = directAudible;
-  const secondaryLinks: Array<{ href: string; label: string }> = [];
+  const links: BookLink[] = [];
   let hasAffiliateLink = false;
 
-  if (!primaryCta && olHref) {
-    primaryCta = { href: olHref, label: 'View on Open Library' };
-  } else if (primaryCta && olHref) {
-    secondaryLinks.push({ href: olHref, label: 'View on Open Library' });
+  if (asin) {
+    links.push({
+      href: `https://www.audible.${domain}/pd/${encodeURIComponent(asin)}`,
+      label: domain === 'com' ? 'Audible' : `Audible (${domain})`,
+      sub: 'Audiobook',
+      icon: '/favicons/audible.png',
+      fullbleed: true,
+      primary: true,
+    });
   }
 
   const libroId = (env.LIBROFM_AFFILIATE_ID || '').trim();
@@ -296,30 +302,62 @@ async function resolveBook(
     const libroUrl = /^\d+$/.test(libroId)
       ? `https://www.awin1.com/cread.php?awinmid=25361&awinaffid=${encodeURIComponent(libroId)}&ued=${encodeURIComponent(dest)}`
       : `${dest}&a_aid=${encodeURIComponent(libroId)}`;
-    secondaryLinks.push({
+    links.push({
       href: libroUrl,
-      label: 'DRM-free on Libro.fm',
-    });
-    hasAffiliateLink = true;
-  }
-
-  const appleToken = (env.APPLE_PARTNER_TOKEN || '').trim();
-  if (appleToken && itunes?.url) {
-    const sep = itunes.url.includes('?') ? '&' : '?';
-    secondaryLinks.push({
-      href: `${itunes.url}${sep}at=${encodeURIComponent(appleToken)}`,
-      label: 'Apple Books',
+      label: 'Libro.fm',
+      sub: 'DRM-free audio',
+      icon: '/favicons/librofm.png',
+      primary: links.length === 0,
     });
     hasAffiliateLink = true;
   }
 
   const bookshopId = (env.BOOKSHOP_AFFILIATE_ID || '').trim();
-  if (bookshopId && isbn) {
-    secondaryLinks.push({
-      href: `https://bookshop.org/a/${encodeURIComponent(bookshopId)}/${encodeURIComponent(isbn)}`,
-      label: 'Bookshop.org',
+  if (bookshopId) {
+    const dest = isbn
+      ? `https://bookshop.org/book/${encodeURIComponent(isbn)}`
+      : `https://bookshop.org/beta-search?keywords=${encodeURIComponent(`${title} ${author}`.trim())}`;
+    // Numeric IDs are Awin Publisher IDs (Bookshop.org US merchant 92005); otherwise direct Bookshop shop ID.
+    const bookshopUrl = /^\d+$/.test(bookshopId)
+      ? `https://www.awin1.com/cread.php?awinmid=92005&awinaffid=${encodeURIComponent(bookshopId)}&ued=${encodeURIComponent(dest)}`
+      : isbn
+        ? `https://bookshop.org/a/${encodeURIComponent(bookshopId)}/${encodeURIComponent(isbn)}`
+        : null;
+    if (bookshopUrl) {
+      links.push({
+        href: bookshopUrl,
+        label: 'Bookshop.org',
+        sub: 'Print & ebook',
+        icon: '/favicons/bookshop.png',
+        primary: links.length === 0,
+      });
+      hasAffiliateLink = true;
+    }
+  }
+
+  const appleToken = (env.APPLE_PARTNER_TOKEN || '').trim();
+  if (appleToken && itunes?.url) {
+    const sep = itunes.url.includes('?') ? '&' : '?';
+    links.push({
+      href: `${itunes.url}${sep}at=${encodeURIComponent(appleToken)}`,
+      label: 'Apple Books',
+      sub: 'Audiobook',
+      icon: '/favicons/applebooks.png',
+      primary: links.length === 0,
     });
     hasAffiliateLink = true;
+  }
+
+  const olHref = doc?.key ? safeHttpsUrl(`https://openlibrary.org${doc.key}`) : null;
+  if (links.length === 0 && olHref) {
+    links.push({
+      href: olHref,
+      label: 'Open Library',
+      sub: 'Book details',
+      icon: '/favicons/openlibrary.png',
+      fullbleed: true,
+      primary: true,
+    });
   }
 
   return {
@@ -331,10 +369,22 @@ async function resolveBook(
     isSquareCover,
     metaItems,
     summary: ol.description || audible?.description || itunes?.description || DEFAULT_SUMMARY,
-    primaryCta,
-    secondaryLinks,
+    links,
     hasAffiliateLink,
   };
+}
+
+function metaIconSvg(icon: MetaBadge['icon']): string {
+  switch (icon) {
+    case 'mic':
+      return `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="2" width="5" height="8" rx="2.5"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5M6 14.5h4"/></svg>`;
+    case 'clock':
+      return `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.4"/></svg>`;
+    case 'calendar':
+      return `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.2" y="3.2" width="11.6" height="10.6" rx="2"/><path d="M5.2 2v2.4M10.8 2v2.4M2.2 6.6h11.6"/></svg>`;
+    case 'book':
+      return `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h4A2.5 2.5 0 0 1 9 6v7.5a2 2 0 0 0-2-2H2.5V3.5Z"/><path d="M13.5 3.5h-4A2.5 2.5 0 0 0 7 6v7.5a2 2 0 0 1 2-2h4.5V3.5Z"/></svg>`;
+  }
 }
 
 function renderBookStageHtml(book: ResolvedBook): string {
@@ -360,34 +410,35 @@ function renderBookStageHtml(book: ResolvedBook): string {
         <img src="/icon-light.png" alt="" width="20" height="20" class="hidden size-5 opacity-45 dark:block" />
       </div>`;
 
-  const metaHtml = book.metaItems.map((item) => `<span>${escapeHtml(item)}</span>`).join('');
-
-  const primaryHtml = book.primaryCta
-    ? `<a class="btn btn-primary" href="${escapeHtml(book.primaryCta.href)}" target="_blank" rel="noopener noreferrer">
-        <span>${escapeHtml(book.primaryCta.label)}</span>
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" />
-        </svg>
-      </a>`
-    : '';
-
-  const secondaryHtml = book.secondaryLinks.length
-    ? `<div class="secondary-links">${book.secondaryLinks
-        .map(
-          (l) =>
-            `<a class="link text-[14px] text-muted transition-colors hover:text-ink" href="${escapeHtml(l.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)}</a>`,
-        )
+  const metaHtml = book.metaItems.length
+    ? `<div class="book-meta">${book.metaItems
+        .map((item) => `<span class="meta-item">${metaIconSvg(item.icon)}<span>${escapeHtml(item.text)}</span></span>`)
         .join('')}</div>`
     : '';
 
-  const actionsHtml =
-    primaryHtml || secondaryHtml
-      ? `<div class="book-actions">${primaryHtml}${secondaryHtml}</div>`
-      : '';
+  const arrowSvg = `<svg class="store-arrow" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" /></svg>`;
+
+  const actionsHtml = book.links.length
+    ? `<div class="book-actions">
+        <div class="store-row">${book.links
+          .map(
+            (l) =>
+              `<div class="store-unit">
+                <a class="store-btn${l.primary ? ' is-primary' : ''}" href="${escapeHtml(l.href)}" target="_blank" rel="noopener noreferrer">
+                  <img class="store-favicon${l.fullbleed ? ' is-fullbleed' : ''}" src="${escapeHtml(l.icon)}" alt="" width="16" height="16" />
+                  <span>${escapeHtml(l.label)}</span>
+                  ${arrowSvg}
+                </a>
+                <span class="store-caption">${escapeHtml(l.sub)}</span>
+              </div>`,
+          )
+          .join('')}</div>
+      </div>`
+    : '';
 
   const sourceNote = book.hasAffiliateLink
-    ? 'Book details resolved from public catalogs. Partner links help fund Unabridged at no extra cost to you.'
-    : 'Book details resolved from public catalogs. Unabridged does not sell or host audiobooks.';
+    ? 'Partner links help fund Unabridged at no extra cost to you.'
+    : 'Book details from public catalogs. Unabridged does not sell audiobooks.';
 
   return `<section class="book-stage" id="book-stage">
         <div class="cover-col">
@@ -399,7 +450,7 @@ function renderBookStageHtml(book: ResolvedBook): string {
         <div class="book-info">
           <h1 class="book-title">${titleEsc}</h1>
           <p class="book-byline">${authorEsc}</p>
-          <div class="book-meta">${metaHtml}</div>
+          ${metaHtml}
           <p class="book-summary">${escapeHtml(book.summary)}</p>
           ${actionsHtml}
           <p class="source-note">${sourceNote}</p>

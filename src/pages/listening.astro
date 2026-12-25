@@ -86,16 +86,20 @@ const ogImage = new URL(asset('link-preview.jpg'), site).href;
       <Fragment set:html="<!--BOOK_STAGE_END-->" />
 
       <aside class="install-pane" id="install">
-        <div>
-          <h2 class="text-[20px] font-semibold tracking-[-0.02em] leading-[1.25]">Listen in Unabridged</h2>
-          <p class="mt-2 max-w-[40ch] text-[15px] leading-[1.55] text-muted">
-            A free, open source audiobook player for your Audible library and DRM-free files. Offline playback, read-along captions, and a floating mini player.
-          </p>
-          <a href={asset('')} class="link mt-3 inline-block text-[14px] text-muted transition-colors hover:text-ink">
-            Visit unabridged.hari.works
-          </a>
+        <div class="install-head">
+          <img src={asset('icon-light.png')} alt="" class="size-9 shrink-0 rounded-[9px] dark:hidden" />
+          <img src={asset('icon-dark.png')} alt="" class="hidden size-9 shrink-0 rounded-[9px] dark:block" />
+          <div>
+            <h2 class="text-[16px] font-semibold tracking-[-0.015em] leading-[1.2]">Listen in Unabridged</h2>
+            <p class="mt-0.5 text-[13.5px] leading-[1.35] text-muted">
+              Free native player for Mac, Windows &amp; Linux.
+            </p>
+          </div>
         </div>
         <Install id="install-listening" />
+        <a href={asset('')} class="link self-start text-[13px] text-muted transition-colors hover:text-ink">
+          Learn more at unabridged.hari.works ↗
+        </a>
       </aside>
     </main>
 
@@ -106,15 +110,15 @@ const ogImage = new URL(asset('link-preview.jpg'), site).href;
 <style is:global>
   .listening-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 356px;
     gap: clamp(28px, 4vw, 52px);
     align-items: start;
   }
 
   .book-stage {
     display: grid;
-    grid-template-columns: 184px minmax(0, 1fr);
-    gap: 28px;
+    grid-template-columns: 204px minmax(0, 1fr);
+    gap: 32px;
     align-items: start;
   }
 
@@ -210,62 +214,161 @@ const ogImage = new URL(asset('link-preview.jpg'), site).href;
     letter-spacing: -0.01em;
   }
   .book-meta {
-    margin: 12px 0 0;
+    margin: 14px 0 0;
     font-size: 13.5px;
     color: var(--color-muted);
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 12px;
+    align-items: center;
+    gap: 6px 16px;
     font-variant-numeric: tabular-nums;
   }
-  .book-meta span { white-space: nowrap; }
-  .book-meta span:not(:last-child)::after {
-    content: '·';
-    margin-left: 12px;
-    opacity: 0.45;
+  .meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .meta-item svg {
+    flex: none;
+    opacity: 0.6;
   }
 
   .book-summary {
-    margin: 18px 0 0;
-    max-width: 48ch;
+    margin: 16px 0 0;
+    max-width: 46ch;
     color: var(--color-muted);
-    font-size: 15px;
-    line-height: 1.58;
+    font-size: 14.5px;
+    line-height: 1.56;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
+  /* Thin icon + thin button row with a quiet micro-label under each button */
   .book-actions {
-    margin-top: 22px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 18px;
+    margin-top: 20px;
   }
-  .secondary-links {
+  .store-row {
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px 10px;
+  }
+  .store-unit {
+    display: inline-flex;
+    flex-direction: column;
     align-items: center;
-    gap: 10px 16px;
+    gap: 5px;
+  }
+  .store-caption {
+    font-size: 11px;
+    line-height: 1.1;
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+  .store-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 11px 0 9px;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--color-ink);
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    transition:
+      background-color 140ms ease,
+      box-shadow 140ms ease,
+      opacity 140ms ease,
+      transform 120ms ease-out;
+  }
+  .store-btn:hover {
+    background: var(--color-well);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 24%, transparent);
+  }
+  .store-btn:active {
+    transform: scale(0.97);
+  }
+  .store-btn.is-primary {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    box-shadow: none;
+  }
+  .store-btn.is-primary:hover {
+    background: var(--color-ink);
+    opacity: 0.86;
+    box-shadow: none;
+  }
+  .store-favicon {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    object-fit: contain;
+    flex: none;
+    background: #ffffff;
+    padding: 1.5px;
+    display: block;
+  }
+  .store-favicon.is-fullbleed {
+    padding: 0;
+    object-fit: cover;
+  }
+  .store-arrow {
+    flex: none;
+    opacity: 0.55;
+    transition: transform 140ms ease, opacity 140ms ease;
+  }
+  .store-btn:hover .store-arrow {
+    opacity: 1;
+    transform: translate(1px, -1px);
   }
 
   .source-note {
     margin-top: 14px;
-    font-size: 13.5px;
+    font-size: 12px;
+    line-height: 1.45;
     color: var(--color-muted);
+    opacity: 0.78;
   }
 
   .install-pane {
-    padding-left: clamp(24px, 3.5vw, 44px);
-    border-left: 1px solid var(--color-line);
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 14px;
+    padding-top: 6px;
+  }
+  .install-head {
+    display: flex;
+    align-items: center;
+    gap: 11px;
   }
   .install-pane .install-card {
     margin-inline: 0;
     width: 100%;
   }
-  .install-pane .command {
+  .install-pane .os-tab {
     font-size: 13px;
+    height: 33px;
+    gap: 5px;
+  }
+  .install-pane .command {
+    font-size: 12px;
+    min-height: 44px;
+    padding: 9px 9px 9px 12px;
+  }
+  .install-pane .command code {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  .install-pane .install-foot {
+    font-size: 12px;
   }
 
   @media (max-width: 960px) {
@@ -274,10 +377,9 @@ const ogImage = new URL(asset('link-preview.jpg'), site).href;
       gap: 36px;
     }
     .install-pane {
-      padding-left: 0;
-      padding-top: 32px;
-      border-left: 0;
+      padding-top: 28px;
       border-top: 1px solid var(--color-line);
+      max-width: 420px;
     }
   }
 
