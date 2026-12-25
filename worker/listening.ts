@@ -1,7 +1,7 @@
 // Edge SSR + 24h Cloudflare Cache for `/listening`:
-// Resolves Open Library ISBN + Apple Books audiobook metadata once on the edge
-// and injects the rendered book section and Open Graph tags directly into the
-// Astro-built `/listening/` HTML shell — zero client-side fetches or loading flash.
+// Resolves Open Library ISBN, Apple Books audiobook catalog, and (for Audible ASINs)
+// Audible's public catalog once on the edge, injecting the rendered book section and
+// Open Graph tags directly into the Astro-built `/listening/` HTML shell.
 
 import { AUDIBLE_DOMAINS } from '../src/providers';
 
@@ -28,6 +28,14 @@ interface ItunesResult {
   description: string | null;
 }
 
+interface AudibleCatalogResult {
+  cover: string | null;
+  year: string | null;
+  runtimeMin: number | null;
+  narrator: string | null;
+  description: string | null;
+}
+
 interface ResolvedBook {
   title: string;
   author: string;
@@ -41,6 +49,8 @@ interface ResolvedBook {
   secondaryLinks: Array<{ href: string; label: string }>;
   hasAffiliateLink: boolean;
 }
+
+const CACHE_VERSION = 'v2';
 
 const DEFAULT_SUMMARY =
   'Shared from a listening session in Unabridged. Listen to your Audible library or DRM-free audiobooks offline on Mac, Windows and Linux.';
@@ -76,31 +86,28 @@ function trimSummary(text: string): string {
   return `${(lastSpace > 180 ? cut.slice(0, lastSpace) : cut).replace(/[.,;:\s]+$/, '')}…`;
 }
 
-async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 3000): Promise<T | null> {
+function formatRuntime(minutes: number): string {
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hrs > 0 && mins > 0) return `${hrs} hr ${mins} min`;
+  if (hrs > 0) return `${hrs} hr`;
+  return `${mins} min`;
+}
+
+async function fetchJsonWithTimeout<T>(
+  url: string,
+  timeoutMs = 3500,
+  headers?: Record<string, string>,
+): Promise<T | null> {
   try {
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'UnabridgedSite/1.0 (+https://unabridged.hari.works)' },
+      headers: { Accept: 'application/json', ...headers },
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {
     return null;
-  }
-}
-
-async function coverExists(url: string): Promise<boolean> {
-  try {
-    const res = await fetch(url, {
-      method: 'HEAD',
-      headers: { 'User-Agent': 'UnabridgedSite/1.0 (+https://unabridged.hari.works)' },
-      signal: AbortSignal.timeout(2200),
-    });
-    const ct = res.headers.get('content-type') || '';
-    const len = Number(res.headers.get('content-length') || '0');
-    return res.ok && ct.startsWith('image/') && (len === 0 || len > 1000);
-  } catch {
-    return false;
   }
 }
 
@@ -116,35 +123,42 @@ async function fetchOpenLibrary(title: string, author: string): Promise<{
   if (author) qs.set('author', author);
   const data = await fetchJsonWithTimeout<{ docs?: OpenLibDoc[] }>(
     `https://openlibrary.org/search.json?${qs.toString()}`,
-    3000,
+    3500,
+    { 'User-Agent': 'UnabridgedSite/1.0 (+https://unabridged.hari.works)' },
   );
   const doc = data?.docs?.[0] ?? null;
   if (!doc?.key) return { doc, description: null };
 
   const work = await fetchJsonWithTimeout<{ description?: string | { value?: string } }>(
     `https://openlibrary.org${doc.key}.json`,
-    2200,
+    2500,
+    { 'User-Agent': 'UnabridgedSite/1.0 (+https://unabridged.hari.works)' },
   );
   const raw = typeof work?.description === 'string' ? work.description : work?.description?.value;
   return { doc, description: raw && raw.trim().length > 40 ? trimSummary(raw) : null };
 }
 
 async function fetchItunesAudiobook(title: string, author: string): Promise<ItunesResult | null> {
-  const term = `${title} ${author}`.trim();
-  const url = `https://itunes.apple.com/search?media=audiobook&limit=3&term=${encodeURIComponent(term)}`;
-  const data = await fetchJsonWithTimeout<{
-    results?: Array<{
-      collectionName?: string;
-      artworkUrl100?: string;
-      artworkUrl60?: string;
-      collectionViewUrl?: string;
-      primaryGenreName?: string;
-      releaseDate?: string;
-      description?: string;
-    }>;
-  }>(url, 3000);
+  const query = async (term: string) => {
+    const url = `https://itunes.apple.com/search?media=audiobook&limit=3&term=${encodeURIComponent(term)}`;
+    const data = await fetchJsonWithTimeout<{
+      results?: Array<{
+        collectionName?: string;
+        artworkUrl100?: string;
+        artworkUrl60?: string;
+        collectionViewUrl?: string;
+        primaryGenreName?: string;
+        releaseDate?: string;
+        description?: string;
+      }>;
+    }>(url, 4000);
+    return data?.results ?? [];
+  };
 
-  const results = data?.results ?? [];
+  let results = await query(`${title} ${author}`.trim());
+  if (!results.length && author) {
+    results = await query(title);
+  }
   if (!results.length) return null;
 
   const words = title
@@ -174,6 +188,38 @@ async function fetchItunesAudiobook(title: string, author: string): Promise<Itun
   };
 }
 
+async function fetchAudibleCatalog(
+  asin: string | null,
+  domain: string,
+): Promise<AudibleCatalogResult | null> {
+  if (!asin) return null;
+  const url = `https://api.audible.${domain}/1.0/catalog/products/${encodeURIComponent(asin)}?response_groups=media,product_desc,contributors,product_attrs&image_sizes=500`;
+  const data = await fetchJsonWithTimeout<{
+    product?: {
+      product_images?: Record<string, string>;
+      release_date?: string;
+      runtime_length_min?: number;
+      narrators?: Array<{ name?: string }>;
+      merchandising_summary?: string;
+      publisher_summary?: string;
+    };
+  }>(url, 3500);
+
+  const p = data?.product;
+  if (!p) return null;
+  const imgs = p.product_images || {};
+  const cover = safeHttpsUrl(imgs['500'] || Object.values(imgs)[0]);
+  const narrator = p.narrators?.map((n) => n.name).filter(Boolean).join(', ') || null;
+  const rawSummary = p.merchandising_summary || p.publisher_summary || '';
+  return {
+    cover,
+    year: p.release_date ? p.release_date.slice(0, 4) : null,
+    runtimeMin: typeof p.runtime_length_min === 'number' && p.runtime_length_min > 0 ? p.runtime_length_min : null,
+    narrator,
+    description: rawSummary.trim().length > 40 ? trimSummary(rawSummary) : null,
+  };
+}
+
 async function resolveBook(
   title: string,
   author: string,
@@ -181,45 +227,49 @@ async function resolveBook(
   market: string,
   env: ListeningEnv,
 ): Promise<ResolvedBook> {
-  const [ol, itunes] = await Promise.all([
+  const domain = AUDIBLE_DOMAINS[market] || 'com';
+
+  const [ol, itunes, audible] = await Promise.all([
     fetchOpenLibrary(title, author),
     fetchItunesAudiobook(title, author),
+    fetchAudibleCatalog(asin, domain),
   ]);
 
   const doc = ol.doc;
   const isbn = doc?.isbn?.find((x) => x.length === 13) || doc?.isbn?.[0] || null;
 
-  // Resolve real cover server-side so there is never a broken image or loading flash
+  // Priority:
+  // 1. Open Library `cover_i` (guaranteed to exist when present, zero slow HEAD check)
+  // 2. Apple Books audiobook art (square 600x600)
+  // 3. Audible public catalog art (square 500x500 — covers Audible Originals & regional titles)
   let coverUrl: string | null = null;
   let isSquareCover = false;
 
-  if (isbn) {
-    const candidate = `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg?default=false`;
-    if (await coverExists(candidate)) {
-      coverUrl = candidate;
-    }
-  }
-  if (!coverUrl && doc?.cover_i) {
-    const candidate = `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg?default=false`;
-    if (await coverExists(candidate)) {
-      coverUrl = candidate;
-    }
-  }
-  if (!coverUrl && itunes?.cover) {
+  if (doc?.cover_i) {
+    coverUrl = `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`;
+  } else if (itunes?.cover) {
     coverUrl = itunes.cover;
+    isSquareCover = true;
+  } else if (audible?.cover) {
+    coverUrl = audible.cover;
     isSquareCover = true;
   }
 
   const metaItems: string[] = [];
+  if (audible?.narrator) metaItems.push(`Narrated by ${audible.narrator}`);
+  if (audible?.runtimeMin) metaItems.push(formatRuntime(audible.runtimeMin));
   if (doc?.first_publish_year) metaItems.push(`First published ${doc.first_publish_year}`);
   else if (itunes?.year) metaItems.push(`Released ${itunes.year}`);
+  else if (audible?.year) metaItems.push(`Released ${audible.year}`);
   if (isbn) metaItems.push(`ISBN ${isbn}`);
   else if (asin) metaItems.push(`ASIN ${asin}`);
-  if (doc?.number_of_pages_median) metaItems.push(`${doc.number_of_pages_median} pages`);
-  else if (itunes?.genre) metaItems.push(itunes.genre);
+  if (!audible?.runtimeMin && doc?.number_of_pages_median) {
+    metaItems.push(`${doc.number_of_pages_median} pages`);
+  } else if (!audible?.narrator && itunes?.genre) {
+    metaItems.push(itunes.genre);
+  }
   if (!metaItems.length) metaItems.push('Shared from Unabridged');
 
-  const domain = AUDIBLE_DOMAINS[market] || 'com';
   const directAudible = asin
     ? {
         href: `https://www.audible.${domain}/pd/${encodeURIComponent(asin)}`,
@@ -275,7 +325,7 @@ async function resolveBook(
     coverUrl,
     isSquareCover,
     metaItems,
-    summary: ol.description || itunes?.description || DEFAULT_SUMMARY,
+    summary: ol.description || audible?.description || itunes?.description || DEFAULT_SUMMARY,
     primaryCta,
     secondaryLinks,
     hasAffiliateLink,
@@ -331,8 +381,8 @@ function renderBookStageHtml(book: ResolvedBook): string {
       : '';
 
   const sourceNote = book.hasAffiliateLink
-    ? 'Book details and covers resolved from Open Library and Apple Books. Partner links help fund Unabridged at no extra cost to you.'
-    : 'Book details and covers resolved from Open Library and Apple Books. Unabridged does not sell or host audiobooks.';
+    ? 'Book details resolved from public catalogs. Partner links help fund Unabridged at no extra cost to you.'
+    : 'Book details resolved from public catalogs. Unabridged does not sell or host audiobooks.';
 
   return `<section class="book-stage" id="book-stage">
         <div class="cover-col">
@@ -374,13 +424,12 @@ export async function handleListening(
   const asin = /^[A-Z0-9]{10}$/i.test(rawAsin) ? rawAsin.toUpperCase() : null;
   const market = (url.searchParams.get('m') || 'com').trim().toLowerCase().slice(0, 8);
 
-  // Without a book title, serve the static Astro page as-is.
   if (!title) {
     return env.ASSETS.fetch(new Request(new URL('/listening/', url.origin), request));
   }
 
-  // Canonical edge cache key per normalized book query
   const cacheParams = new URLSearchParams();
+  cacheParams.set('v', CACHE_VERSION);
   cacheParams.set('t', title.toLowerCase());
   if (author) cacheParams.set('a', author.toLowerCase());
   if (asin) cacheParams.set('asin', asin);
@@ -431,9 +480,11 @@ export async function handleListening(
     html = replaceMetaContent(html, 'name', 'twitter:image', book.coverUrl);
   }
 
+  // Cache full hits for 24h; cache coverless misses for only 5 min so transient API hiccups self-heal.
+  const ttl = book.coverUrl ? 86400 : 300;
   const headers = new Headers(shellRes.headers);
   headers.set('Content-Type', 'text/html; charset=utf-8');
-  headers.set('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+  headers.set('Cache-Control', `public, max-age=${Math.min(3600, ttl)}, s-maxage=${ttl}`);
   headers.set('X-Unabridged-Cache', 'MISS');
   headers.delete('Content-Length');
 
