@@ -437,7 +437,7 @@ function renderBookStageHtml(book: ResolvedBook): string {
     : '';
 
   const sourceNote = book.hasAffiliateLink
-    ? 'Partner links help fund Unabridged at no extra cost to you.'
+    ? 'Book details from public catalogs. Some links are affiliate links.'
     : 'Book details from public catalogs. Unabridged does not sell audiobooks.';
 
   return `<section class="book-stage" id="book-stage">
