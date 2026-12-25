@@ -1,47 +1,116 @@
 ---
-// The link preview, drawn at 1200 x 630 and captured to public/og.png (npm run og). Not linked from the site.
+// The link preview, drawn at 1200 x 630 and captured to public/link-preview.jpg (npm run og, on a Mac: the cover titles
+// use macOS fonts). Not linked from the site.
+// The paintings are from Standard Ebooks' covers (CC0, over art in the US public domain, https://standardebooks.org),
+// with titles set here in place of theirs.
 import '../styles/global.css';
-import MiniPlayer from '../components/app/MiniPlayer';
 import apple from '../brand/apple.svg?raw';
 import windows from '../brand/windows.svg?raw';
 import linux from '../brand/linux.svg?raw';
 import { asset } from '../site';
+
+type Cover = {
+  id: string;
+  title: string[];
+  author: string;
+  /** How far down the 1400 x 2100 cover the painting starts. Their own title box begins at 1620, so keep it out of view. */
+  y: number;
+  /** The title on a solid panel under the painting, or over the painting at its top or bottom. */
+  at: 'panel' | 'top' | 'bottom';
+  /** The panel's colour, or the colour the painting fades to behind the title. */
+  back: string;
+  color: string;
+  font: string;
+  size: number;
+  left?: boolean;
+  caps?: boolean;
+  authorFont?: string;
+};
+
+const shelf: { top: number; covers: Cover[] }[] = [
+  {
+    top: 14,
+    covers: [
+      { id: 'jane-eyre', title: ['Jane Eyre'], author: 'Charlotte Brontë', y: 110, at: 'panel', back: '#1d2324', color: '#ece6da', font: '400 1em Didot', size: 40 },
+      { id: 'the-secret-garden', title: ['The Secret', 'Garden'], author: 'Frances Hodgson Burnett', y: 180, at: 'panel', back: '#1f3d2c', color: '#f4e6a8', font: 'italic 600 1em Baskerville', size: 36, authorFont: '400 15px Baskerville' },
+      { id: 'the-call-of-the-wild', title: ['The Call', 'of the', 'Wild'], author: 'Jack London', y: 40, at: 'top', back: 'rgb(24 14 22 / 0.45)', color: '#fff4e2', font: '700 1em Futura', size: 29, left: true, caps: true, authorFont: '700 15px Futura' },
+      { id: 'a-room-with-a-view', title: ['A Room', 'with a View'], author: 'E. M. Forster', y: 220, at: 'top', back: 'transparent', color: '#4a2f1c', font: '400 1em Baskerville', size: 36 },
+    ],
+  },
+  {
+    top: -92,
+    covers: [
+      { id: 'the-war-of-the-worlds', title: ['The War of', 'the Worlds'], author: 'H. G. Wells', y: 220, at: 'bottom', back: '#140800', color: '#ffd27a', font: '700 1em Futura', size: 27, caps: true },
+      { id: 'little-women', title: ['Little Women'], author: 'Louisa May Alcott', y: 250, at: 'panel', back: '#f3e5cc', color: '#a2372c', font: '400 1em Didot', size: 35 },
+      { id: 'wuthering-heights', title: ['Wuthering', 'Heights'], author: 'Emily Brontë', y: 330, at: 'bottom', back: '#1b2017', color: '#fbf1e4', font: '400 1em Cochin', size: 39, authorFont: 'italic 400 16px Cochin' },
+      { id: 'pride-and-prejudice', title: ['Pride and', 'Prejudice'], author: 'Jane Austen', y: 380, at: 'panel', back: '#d9e2d3', color: '#2f4a3c', font: 'italic 400 1em Didot', size: 36 },
+    ],
+  },
+  {
+    top: -20,
+    covers: [
+      { id: 'mrs-dalloway', title: ['Mrs Dalloway'], author: 'Virginia Woolf', y: 160, at: 'panel', back: '#e8d9c8', color: '#3a2a2a', font: '400 1em Didot', size: 34 },
+      { id: 'treasure-island', title: ['Treasure', 'Island'], author: 'Robert Louis Stevenson', y: 60, at: 'panel', back: '#1c3557', color: '#f7d98b', font: '700 1em Rockwell', size: 36, left: true, authorFont: '400 14px Rockwell' },
+      { id: 'frankenstein', title: ['Frankenstein'], author: 'Mary Shelley', y: 150, at: 'bottom', back: '#1c0814', color: '#ffcf5c', font: '700 1em "Bodoni 72"', size: 36, left: true, authorFont: '400 16px "Bodoni 72"' },
+      { id: 'the-wind-in-the-willows', title: ['The Wind in', 'the Willows'], author: 'Kenneth Grahame', y: 200, at: 'top', back: 'rgb(50 40 20 / 0.6)', color: '#fff', font: '400 1em Baskerville', size: 33 },
+    ],
+  },
+];
 ---
 
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="robots" content="noindex" />
     <title>Unabridged</title>
     <style>
-      html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #17141b; }
-      .og { position: relative; width: 1200px; height: 630px; display: grid; grid-template-columns: 1fr 520px; align-items: center; gap: 40px; padding: 0 64px 0 80px; box-sizing: border-box; color: #f4eff7; }
-      .og-wall { position: absolute; right: 40px; top: 40px; bottom: 40px; width: 540px; border-radius: 24px; background: url(/wallpapers/dawn.jpg) center / cover; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
-      .og-player { position: relative; width: 410px; justify-self: end; margin-right: 25px; }
-      .og-os { display: flex; gap: 18px; color: #a69eb0; }
-      .og-os span { display: block; width: 26px; height: 26px; }
-      .og-os svg { width: 100%; height: 100%; display: block; }
+      html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+      .og { position: relative; width: 1200px; height: 630px; overflow: hidden; background: var(--color-paper); color: var(--color-ink); }
+      .shelf { position: absolute; left: 602px; top: -196px; display: flex; gap: 22px; rotate: 9deg; }
+      .shelf > div { display: grid; align-content: start; gap: 22px; }
+      /* 246px wide, so the 1400px covers are drawn at 246 / 1400. */
+      .cover { position: relative; display: flex; flex-direction: column; width: 246px; height: 246px; border-radius: 14px; overflow: hidden; background-size: 246px auto; background-repeat: no-repeat; box-shadow: 0 2px 4px rgb(0 0 0 / 0.12), 0 14px 30px rgb(0 0 0 / 0.22); }
+      .cover::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.28); }
+      .type { padding: 16px; text-align: center; white-space: nowrap; letter-spacing: -0.015em; }
+      .type[data-left] { text-align: left; }
+      .type[data-caps] b { text-transform: uppercase; letter-spacing: 0.01em; }
+      .type[data-at='panel'] { margin-top: auto; padding-block: 15px 18px; background: var(--back); }
+      .type[data-at='top'] { padding-bottom: 50px; background: linear-gradient(0deg, transparent, var(--back) 72%); }
+      .type[data-at='bottom'] { margin-top: auto; padding-top: 48px; background: linear-gradient(180deg, transparent, var(--back) 66%); }
+      .type b { display: block; line-height: 1.02; }
+      .type small { display: block; margin-top: 8px; line-height: 1; letter-spacing: 0; opacity: 0.9; }
+      .pitch { position: absolute; left: 60px; top: 60px; bottom: 60px; display: flex; flex-direction: column; white-space: nowrap; }
+      .wordmark { display: flex; align-items: center; gap: 14px; margin-left: -4px; font-size: 34px; }
+      .wordmark img { width: 62px; height: 62px; }
+      .pitch h1 { margin-top: 54px; font-size: 80px; }
+      .free { margin-top: 26px; font-size: 42px; font-weight: 500; letter-spacing: -0.025em; line-height: 1.1; color: #5d5d63; }
+      .os { display: flex; gap: 28px; margin-top: auto; }
+      .os i { width: 50px; height: 50px; }
+      .os :global(svg) { display: block; width: 100%; height: 100%; }
     </style>
   </head>
   <body>
     <div class="og">
-      <div class="og-wall"></div>
-      <div style="position: relative">
-        <div class="wordmark flex items-center gap-3 text-[26px]">
-          <img src={asset('icon-dark.png')} alt="" style="width: 52px; height: 52px" />
-          Unabridged
-        </div>
-        <h1 class="display mt-10 text-[62px]" style="max-width: 12ch">The ultimate Audible client</h1>
-        <p class="mt-5 text-[24px] text-muted" style="max-width: 24ch; line-height: 1.4">Listen offline and read along as the narrator speaks.</p>
-        <div class="og-os mt-10">
-          <span set:html={apple} />
-          <span set:html={windows} />
-          <span set:html={linux} />
-        </div>
+      <div class="shelf">
+        {shelf.map((column) => (
+          <div style={`margin-top: ${column.top}px`}>
+            {column.covers.map((c) => (
+              <div class="cover" style={`background-image: url(${asset(`covers/classics/${c.id}.jpg`)}); background-position: 0 ${(-c.y * 246) / 1400}px`}>
+                <div class="type" data-at={c.at} data-left={c.left} data-caps={c.caps} style={`--back: ${c.back}; color: ${c.color}`}>
+                  <div style={`font-size: ${c.size}px`}>{c.title.map((line) => <b style={`font: ${c.font}; line-height: 1.02`}>{line}</b>)}</div>
+                  <small style={`font: ${c.authorFont ?? '500 14px Allo'}; line-height: 1`}>{c.author}</small>
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
-      <div class="og-player">
-        <MiniPlayer client:load startOpen />
+      <div class="pitch">
+        <div class="wordmark"><img src={asset('icon-light.png')} alt="" />Unabridged</div>
+        <h1 class="display">The ultimate<br />Audible client</h1>
+        <p class="free">Free and open source</p>
+        <div class="os"><i set:html={apple} /><i set:html={windows} /><i set:html={linux} /></div>
       </div>
     </div>
   </body>

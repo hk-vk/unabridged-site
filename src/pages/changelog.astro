@@ -11,7 +11,7 @@ const all = await releases();
 const title = 'Changelog · Unabridged';
 const description = `What's new in each version of Unabridged, the open source Audible client for Mac, Windows and Linux. Latest: ${all[0]?.version}.`;
 const pageUrl = new URL(asset('changelog/'), site).href;
-const ogImage = new URL(asset('og.png'), site).href;
+const ogImage = new URL(asset('link-preview.jpg'), site).href;
 const day = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const jsonLd = {
