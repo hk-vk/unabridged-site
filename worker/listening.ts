@@ -50,7 +50,7 @@ interface ResolvedBook {
   hasAffiliateLink: boolean;
 }
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 
 const DEFAULT_SUMMARY =
   'Shared from a listening session in Unabridged. Listen to your Audible library or DRM-free audiobooks offline on Mac, Windows and Linux.';
@@ -291,8 +291,13 @@ async function resolveBook(
   const libroId = (env.LIBROFM_AFFILIATE_ID || '').trim();
   if (libroId) {
     const q = encodeURIComponent(isbn || `${title} ${author}`.trim());
+    const dest = `https://libro.fm/search?utf8=%E2%9C%93&q=${q}`;
+    // Numeric IDs are Awin Publisher IDs (Libro.fm US merchant 25361); otherwise direct Libro.fm `a_aid`.
+    const libroUrl = /^\d+$/.test(libroId)
+      ? `https://www.awin1.com/cread.php?awinmid=25361&awinaffid=${encodeURIComponent(libroId)}&ued=${encodeURIComponent(dest)}`
+      : `${dest}&a_aid=${encodeURIComponent(libroId)}`;
     secondaryLinks.push({
-      href: `https://libro.fm/search?utf8=%E2%9C%93&q=${q}&a_aid=${encodeURIComponent(libroId)}`,
+      href: libroUrl,
       label: 'DRM-free on Libro.fm',
     });
     hasAffiliateLink = true;
