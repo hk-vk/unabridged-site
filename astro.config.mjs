@@ -8,7 +8,10 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   site: process.env.SITE_URL ?? 'https://unabridged.hari.works',
   base: process.env.SITE_BASE ?? '/',
-  integrations: [react(), sitemap({ filter: (page) => !page.includes('/og') })],
+  integrations: [
+    react(),
+    sitemap({ filter: (page) => !page.includes('/og') && !page.includes('/listening') }),
+  ],
   devToolbar: { enabled: false },
   vite: { plugins: [tailwindcss()] },
 });

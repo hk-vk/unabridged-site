@@ -1,0 +1,558 @@
+---
+import '../styles/global.css';
+import ThemeScript from '../components/ThemeScript.astro';
+import Install from '../components/Install.astro';
+import Footer from '../components/Footer.astro';
+import { repo, asset } from '../site';
+import { affiliates, AUDIBLE_DOMAINS } from '../providers';
+import github from '../brand/github.svg?raw';
+
+const site = Astro.site!;
+const title = 'Listening · Unabridged';
+const description =
+  'Shared from a listening session in Unabridged, the free open source audiobook player for Mac, Windows and Linux.';
+const pageUrl = new URL(asset('listening/'), site).href;
+const ogImage = new URL(asset('link-preview.jpg'), site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex, follow" />
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <link rel="icon" href={asset('icon-light.png')} media="(prefers-color-scheme: light)" />
+    <link rel="icon" href={asset('icon-dark.png')} media="(prefers-color-scheme: dark)" />
+    <link rel="preload" href={asset('fonts/Literata-Regular.ttf')} as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href={asset('fonts/Allo-Regular.otf')} as="font" type="font/otf" crossorigin />
+    <meta name="color-scheme" content="light dark" />
+    <ThemeScript />
+    <script is:inline defer src="https://analytics.hari.works/script.js?siteId=9c0b2b57-69e3-4a1d-8e43-e8a069bf3825"></script>
+    <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "25fa28d92b0549868bb20837d130fb31"}'></script>
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <header class="mx-auto flex h-16 w-full max-w-[1120px] items-center justify-between gap-4 px-5 sm:px-8">
+      <a href={asset('')} class="wordmark flex min-w-0 items-center gap-2.5 whitespace-nowrap text-[17px]">
+        <img src={asset('icon-light.png')} alt="" class="size-8 shrink-0 dark:hidden" />
+        <img src={asset('icon-dark.png')} alt="" class="hidden size-8 shrink-0 dark:block" />
+        Unabridged
+      </a>
+      <nav class="flex shrink-0 items-center gap-4 text-[14px] sm:gap-5">
+        <a href={asset('')} class="text-muted transition-colors hover:text-ink">Home</a>
+        <a href={asset('changelog/')} class="hidden text-muted transition-colors hover:text-ink sm:inline">Changelog</a>
+        <a href={repo} aria-label="GitHub" class="flex items-center gap-2 text-muted transition-colors hover:text-ink">
+          <span class="brand size-[17px]" set:html={github} />
+          <span class="hidden sm:inline">GitHub</span>
+        </a>
+      </nav>
+    </header>
+
+    <main class="listening-grid mx-auto w-full max-w-[1120px] flex-1 px-5 pt-7 pb-14 sm:px-8 md:pt-14">
+      <section class="book-stage" aria-live="polite" id="book-stage">
+        <div class="cover-col">
+          <div class="book-cover" id="book-cover">
+            <div class="cover-fallback" id="cover-fallback">
+              <div>
+                <div class="cover-fallback-title" id="fallback-title">Unabridged</div>
+                <div class="cover-fallback-rule"></div>
+                <div class="cover-fallback-author" id="fallback-author">Audiobook player</div>
+              </div>
+              <img src={asset('icon-dark.png')} alt="" width="20" height="20" class="size-5 opacity-45 dark:hidden" />
+              <img src={asset('icon-light.png')} alt="" width="20" height="20" class="hidden size-5 opacity-45 dark:block" />
+            </div>
+            <img id="cover-img" alt="" referrerpolicy="no-referrer" />
+          </div>
+        </div>
+
+        <div class="book-info">
+          <h1 class="book-title" id="book-title">Listening on Unabridged</h1>
+          <p class="book-byline" id="book-author">Free desktop audiobook player</p>
+          <div class="book-meta" id="book-meta"></div>
+
+          <p class="book-summary" id="book-summary">
+            Open a book link shared from Discord or Unabridged to preview its details here, or install Unabridged for Mac, Windows and Linux.
+          </p>
+
+          <div class="book-actions" id="book-actions" hidden>
+            <a id="primary-cta" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer" hidden>
+              <span id="primary-cta-label">View on Audible</span>
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" />
+              </svg>
+            </a>
+            <div class="secondary-links" id="secondary-links"></div>
+          </div>
+
+          <p class="source-note" id="source-note" hidden>
+            Book details and covers resolved from Open Library and Apple Books. Unabridged does not sell or host audiobooks.
+          </p>
+        </div>
+      </section>
+
+      <aside class="install-pane" id="install">
+        <div>
+          <h2 class="text-[20px] font-semibold tracking-[-0.02em] leading-[1.25]">Listen in Unabridged</h2>
+          <p class="mt-2 max-w-[40ch] text-[15px] leading-[1.55] text-muted">
+            A free, open source audiobook player for your Audible library and DRM-free files. Offline playback, read-along captions, and a floating mini player.
+          </p>
+          <a href={asset('')} class="link mt-3 inline-block text-[14px] text-muted transition-colors hover:text-ink">
+            Visit unabridged.hari.works
+          </a>
+        </div>
+        <Install id="install-listening" />
+      </aside>
+    </main>
+
+    <Footer />
+
+    <script is:inline define:vars={{ affiliates, AUDIBLE_DOMAINS }}>
+      (() => {
+        const params = new URLSearchParams(location.search);
+        const title = (params.get('t') || '').trim();
+        const author = (params.get('a') || '').trim();
+        const asin = (params.get('asin') || '').trim();
+        const market = (params.get('m') || 'com').trim().toLowerCase();
+
+        if (!title) return;
+
+        const $ = (id) => document.getElementById(id);
+        const titleEl = $('book-title');
+        const authorEl = $('book-author');
+        const metaEl = $('book-meta');
+        const summaryEl = $('book-summary');
+        const actionsEl = $('book-actions');
+        const primaryEl = $('primary-cta');
+        const primaryLabelEl = $('primary-cta-label');
+        const secondaryEl = $('secondary-links');
+        const sourceNoteEl = $('source-note');
+        const coverBox = $('book-cover');
+        const coverImg = $('cover-img');
+
+        document.title = `${title} · Unabridged`;
+        titleEl.textContent = title;
+        authorEl.textContent = author || 'Audiobook';
+        $('fallback-title').textContent = title;
+        $('fallback-author').textContent = author;
+        metaEl.innerHTML = '<span>Looking up book details…</span>';
+        summaryEl.textContent =
+          'Shared from a listening session in Unabridged. Listen to your Audible library or DRM-free audiobooks offline on Mac, Windows and Linux.';
+        sourceNoteEl.hidden = false;
+
+        const domain = AUDIBLE_DOMAINS[market] || 'com';
+        const hasValidAsin = /^[A-Z0-9]{10}$/i.test(asin);
+        const directAudible = hasValidAsin
+          ? {
+              href: `https://www.audible.${domain}/pd/${encodeURIComponent(asin)}`,
+              label: domain === 'com' ? 'View on Audible' : `View on Audible (${domain})`,
+            }
+          : null;
+
+        if (directAudible) {
+          primaryEl.href = directAudible.href;
+          primaryLabelEl.textContent = directAudible.label;
+          primaryEl.hidden = false;
+          actionsEl.hidden = false;
+        }
+
+        function trimSummary(text) {
+          const cleaned = text.replace(/\s+/g, ' ').replace(/\[.*?\]\(.*?\)/g, '').trim();
+          if (cleaned.length <= 260) return cleaned;
+          const cut = cleaned.slice(0, 255);
+          const lastSpace = cut.lastIndexOf(' ');
+          return (lastSpace > 180 ? cut.slice(0, lastSpace) : cut).replace(/[.,;:\s]+$/, '') + '…';
+        }
+
+        function fetchItunesAudiobook(qTitle, qAuthor) {
+          return new Promise((resolve) => {
+            const cbName = '__ubItunes_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+            const query = encodeURIComponent(`${qTitle} ${qAuthor || ''}`.trim());
+            const script = document.createElement('script');
+            let done = false;
+            const finish = (val) => {
+              if (done) return;
+              done = true;
+              delete window[cbName];
+              script.remove();
+              resolve(val);
+            };
+            const timer = setTimeout(() => finish(null), 5000);
+            window[cbName] = (data) => {
+              clearTimeout(timer);
+              const results = data?.results || [];
+              const words = qTitle.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+              const match =
+                results.find((r) => {
+                  const name = (r.collectionName || '').toLowerCase();
+                  return !words.length || words.some((w) => name.includes(w));
+                }) || results[0];
+              if (!match) return finish(null);
+              const raw = match.artworkUrl100 || match.artworkUrl60 || '';
+              const cover = raw
+                ? raw.replace('100x100bb', '600x600bb').replace('60x60bb', '600x600bb')
+                : null;
+              finish({
+                cover,
+                url: match.collectionViewUrl || null,
+                genre: match.primaryGenreName || null,
+                year: match.releaseDate ? match.releaseDate.slice(0, 4) : null,
+                description: match.description
+                  ? match.description.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+                  : null,
+              });
+            };
+            script.onerror = () => {
+              clearTimeout(timer);
+              finish(null);
+            };
+            script.src = `https://itunes.apple.com/search?media=audiobook&limit=3&term=${query}&callback=${cbName}`;
+            document.head.appendChild(script);
+          });
+        }
+
+        function loadCoverCandidates(urls) {
+          const list = urls.filter(Boolean);
+          let idx = 0;
+          function tryNext() {
+            if (idx >= list.length) return;
+            const url = list[idx++];
+            const probe = new Image();
+            probe.referrerPolicy = 'no-referrer';
+            probe.onload = () => {
+              if (probe.naturalWidth > 40 && probe.naturalHeight > 40) {
+                const ratio = probe.naturalWidth / probe.naturalHeight;
+                coverBox.classList.toggle('is-square', ratio >= 0.88 && ratio <= 1.15);
+                coverImg.src = url;
+                coverImg.alt = `${title} cover`;
+                requestAnimationFrame(() => {
+                  coverImg.classList.add('loaded');
+                  coverBox.classList.add('has-cover');
+                });
+              } else {
+                tryNext();
+              }
+            };
+            probe.onerror = () => tryNext();
+            probe.src = url;
+          }
+          tryNext();
+        }
+
+        function addSecondaryLink(href, label) {
+          const a = document.createElement('a');
+          a.href = href;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.className = 'link text-[14px] text-muted transition-colors hover:text-ink';
+          a.textContent = label;
+          secondaryEl.appendChild(a);
+          actionsEl.hidden = false;
+        }
+
+        const qs = new URLSearchParams({
+          title,
+          limit: '3',
+          fields: 'title,author_name,first_publish_year,isbn,cover_i,key,number_of_pages_median',
+        });
+        if (author) qs.set('author', author);
+
+        Promise.all([
+          fetch(`https://openlibrary.org/search.json?${qs.toString()}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+          fetchItunesAudiobook(title, author),
+        ]).then(async ([olData, itunes]) => {
+          const doc = (olData?.docs || [])[0];
+          const isbn = doc
+            ? (doc.isbn || []).find((x) => x.length === 13) || (doc.isbn || [])[0]
+            : null;
+
+          const candidates = [];
+          if (isbn) {
+            candidates.push(`https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg?default=false`);
+          }
+          if (doc?.cover_i) {
+            candidates.push(`https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg?default=false`);
+          }
+          if (itunes?.cover) {
+            candidates.push(itunes.cover);
+          }
+          loadCoverCandidates(candidates);
+
+          const bits = [];
+          if (doc?.first_publish_year) bits.push(`First published ${doc.first_publish_year}`);
+          else if (itunes?.year) bits.push(`Released ${itunes.year}`);
+          if (isbn) bits.push(`ISBN ${isbn}`);
+          else if (hasValidAsin) bits.push(`ASIN ${asin}`);
+          if (doc?.number_of_pages_median) bits.push(`${doc.number_of_pages_median} pages`);
+          else if (itunes?.genre) bits.push(itunes.genre);
+          metaEl.innerHTML = bits.length
+            ? bits.map((b) => `<span>${b}</span>`).join('')
+            : '<span>Shared from Unabridged</span>';
+
+          // Build outbound provider links cleanly from metadata + optional configured partners
+          let hasAffiliateLink = false;
+          const olHref = doc?.key ? `https://openlibrary.org${doc.key}` : null;
+
+          if (!directAudible && olHref) {
+            primaryEl.href = olHref;
+            primaryLabelEl.textContent = 'View on Open Library';
+            primaryEl.hidden = false;
+            actionsEl.hidden = false;
+          } else if (directAudible && olHref) {
+            addSecondaryLink(olHref, 'View on Open Library');
+          }
+
+          if (affiliates.libroFmId) {
+            const q = encodeURIComponent(isbn || `${title} ${author}`.trim());
+            const libroUrl = `https://libro.fm/search?utf8=%E2%9C%93&q=${q}&a_aid=${encodeURIComponent(affiliates.libroFmId)}`;
+            addSecondaryLink(libroUrl, 'DRM-free on Libro.fm');
+            hasAffiliateLink = true;
+          }
+          if (affiliates.applePartnerToken && itunes?.url) {
+            const sep = itunes.url.includes('?') ? '&' : '?';
+            const appleUrl = `${itunes.url}${sep}at=${encodeURIComponent(affiliates.applePartnerToken)}`;
+            addSecondaryLink(appleUrl, 'Apple Books');
+            hasAffiliateLink = true;
+          }
+          if (affiliates.bookshopId && isbn) {
+            const bsUrl = `https://bookshop.org/a/${encodeURIComponent(affiliates.bookshopId)}/${encodeURIComponent(isbn)}`;
+            addSecondaryLink(bsUrl, 'Bookshop.org');
+            hasAffiliateLink = true;
+          }
+
+          if (hasAffiliateLink) {
+            sourceNoteEl.textContent =
+              'Book details and covers resolved from Open Library and Apple Books. Partner links help fund Unabridged at no extra cost to you.';
+          }
+
+          let setSummary = false;
+          if (doc?.key) {
+            try {
+              const workResp = await fetch(`https://openlibrary.org${doc.key}.json`);
+              if (workResp.ok) {
+                const work = await workResp.json();
+                const rawDesc =
+                  typeof work.description === 'string' ? work.description : work.description?.value;
+                if (rawDesc && rawDesc.trim().length > 40) {
+                  summaryEl.textContent = trimSummary(rawDesc);
+                  setSummary = true;
+                }
+              }
+            } catch {}
+          }
+          if (!setSummary && itunes?.description && itunes.description.length > 40) {
+            summaryEl.textContent = trimSummary(itunes.description);
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
+
+<style>
+  [hidden] { display: none !important; }
+
+  .listening-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: clamp(28px, 4vw, 52px);
+    align-items: start;
+  }
+
+  .book-stage {
+    display: grid;
+    grid-template-columns: 184px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  .book-cover {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1.48;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--color-well);
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.08),
+      0 18px 40px -14px rgb(0 0 0 / 0.18),
+      inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 10%, transparent);
+    transition: aspect-ratio 240ms var(--ease-out);
+  }
+  :global([data-theme='dark']) .book-cover {
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.3),
+      0 20px 44px -14px rgb(0 0 0 / 0.55),
+      inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 12%, transparent);
+  }
+  .book-cover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.14) 0px,
+      rgb(255 255 255 / 0.18) 5px,
+      rgb(0 0 0 / 0.06) 8px,
+      transparent 16px
+    );
+  }
+  .book-cover.is-square {
+    aspect-ratio: 1 / 1;
+    border-radius: 14px;
+  }
+  .book-cover.is-square::after { display: none; }
+
+  .book-cover img#cover-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 260ms var(--ease-out);
+  }
+  .book-cover img#cover-img.loaded { opacity: 1; }
+  .book-cover.has-cover .cover-fallback { opacity: 0; transition: opacity 200ms ease; }
+
+  .cover-fallback {
+    position: absolute;
+    inset: 0;
+    padding: 24px 20px 20px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .cover-fallback-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .cover-fallback-rule {
+    width: 24px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.35;
+    margin: 12px 0;
+  }
+  .cover-fallback-author {
+    font-size: 13.5px;
+    opacity: 0.72;
+  }
+
+  .book-info { padding-top: 4px; }
+  .book-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3.1vw, 2.35rem);
+    font-weight: 500;
+    letter-spacing: -0.028em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  .book-byline {
+    margin: 8px 0 0;
+    font-size: 19px;
+    color: var(--color-muted);
+    letter-spacing: -0.01em;
+  }
+  .book-meta {
+    margin: 12px 0 0;
+    font-size: 13.5px;
+    color: var(--color-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .book-meta :global(span) { white-space: nowrap; }
+  .book-meta :global(span:not(:last-child)::after) {
+    content: '·';
+    margin-left: 12px;
+    opacity: 0.45;
+  }
+
+  .book-summary {
+    margin: 18px 0 0;
+    max-width: 48ch;
+    color: var(--color-muted);
+    font-size: 15px;
+    line-height: 1.58;
+  }
+
+  .book-actions {
+    margin-top: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+  }
+  .secondary-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+  }
+
+  .source-note {
+    margin-top: 14px;
+    font-size: 13.5px;
+    color: var(--color-muted);
+  }
+
+  .install-pane {
+    padding-left: clamp(24px, 3.5vw, 44px);
+    border-left: 1px solid var(--color-line);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .install-pane :global(.install-card) {
+    margin-inline: 0;
+    width: 100%;
+  }
+  .install-pane :global(.command) {
+    font-size: 13px;
+  }
+
+  @media (max-width: 960px) {
+    .listening-grid {
+      grid-template-columns: 1fr;
+      gap: 36px;
+    }
+    .install-pane {
+      padding-left: 0;
+      padding-top: 32px;
+      border-left: 0;
+      border-top: 1px solid var(--color-line);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .book-stage {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    .book-cover {
+      width: 168px;
+    }
+  }
+</style>
