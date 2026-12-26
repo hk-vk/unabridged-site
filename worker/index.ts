@@ -3,13 +3,16 @@
 // Edge SSR + 24h caching for /listening book preview links (worker/listening.ts).
 // DEPLOY_HOOK and the GITHUB_APP_* keys are Worker secrets, never part of the build.
 
+import { handleDownloads, type DownloadsEnv } from './downloads';
 import { handleFeedback, type FeedbackEnv } from './feedback';
 import { handleListening, type ListeningEnv } from './listening';
+import type { FeedbackGate } from './gate';
 
 export { FeedbackGate } from './gate';
 
-interface Env extends FeedbackEnv, ListeningEnv {
+interface Env extends Omit<FeedbackEnv, 'FEEDBACK_GATE'>, Omit<DownloadsEnv, 'FEEDBACK_GATE'>, ListeningEnv {
   DEPLOY_HOOK?: string;
+  FEEDBACK_GATE?: { getByName(name: string): Pick<FeedbackGate, 'file' | 'getDownloads'> };
 }
 
 export default {
@@ -18,6 +21,9 @@ export default {
     if (pathname === '/api/feedback') {
       return handleFeedback(request, env);
     }
+    if (pathname === '/api/downloads') {
+      return handleDownloads(request, env, ctx);
+    }
     if (pathname === '/listening' || pathname === '/listening/') {
       return handleListening(request, env, ctx);
     }
@@ -25,6 +31,12 @@ export default {
   },
 
   async scheduled(_controller: unknown, env: Env) {
+    // Refresh the globally persisted download count before kicking off the daily static rebuild.
+    try {
+      await env.FEEDBACK_GATE?.getByName('global').getDownloads(true);
+    } catch {
+      // Keep daily rebuild working even if GitHub is transiently unreachable.
+    }
     if (!env.DEPLOY_HOOK) return;
     const res = await fetch(env.DEPLOY_HOOK, { method: 'POST' });
     if (!res.ok) throw new Error(`Deploy hook answered ${res.status}`);

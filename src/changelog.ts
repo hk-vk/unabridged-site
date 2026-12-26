@@ -23,8 +23,16 @@ async function source(): Promise<string> {
 
 async function dates(): Promise<Map<string, Date>> {
   try {
+    const headers: Record<string, string> = {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'unabridged-site',
+      'X-GitHub-Api-Version': '2022-11-28',
+    };
+    const token = process.env.GITHUB_TOKEN;
+    if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(`https://api.github.com/repos/${slug}/releases?per_page=100`, {
-      headers: { Accept: 'application/vnd.github+json' },
+      headers,
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return new Map();
     const list = (await res.json()) as { tag_name: string; published_at: string | null }[];

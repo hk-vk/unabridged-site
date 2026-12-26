@@ -26,6 +26,30 @@ const GITHUB_TIMEOUT_MS = 10_000;
 /** The shortest and longest GitHub back-off, in milliseconds. */
 const BACK_OFF = { min: 60_000, max: 24 * 60 * 60_000 };
 
+const APP_REPO = 'hk-vk/unabridged';
+const DOWNLOADS_TTL_MS = 6 * 60 * 60 * 1000;
+const DOWNLOADS_RETRY_BACKOFF_MS = 30 * 60 * 1000;
+const isAppAsset = (name: string) => !/(\.sig|\.xml|\.sh|\.ps1)$/.test(name);
+
+export interface DownloadStats {
+  total: number;
+  milestone?: string;
+  updatedAt: string;
+}
+
+interface StoredDownloads {
+  total: number;
+  milestone?: string;
+  fetchedAt: number;
+}
+
+function formatMilestone(n: number): string | undefined {
+  if (n < 100) return undefined;
+  if (n < 1000) return `${Math.floor(n / 100) * 100}+`;
+  if (n < 10000) return `${(Math.floor(n / 500) * 500).toLocaleString('en-US')}+`;
+  return `${Math.floor(n / 1000)}k+`;
+}
+
 export type Outcome = 'filed' | 'full' | 'busy' | 'unconfigured' | 'failed';
 
 export interface GateEnv {
@@ -79,6 +103,76 @@ export class FeedbackGate extends DurableObject<GateEnv> {
       return 'busy';
     }
     return 'failed';
+  }
+
+  /**
+   * Returns total app release downloads, persisted globally in Durable Object storage and
+   * refreshed from GitHub at most once every 6 hours (or when `forceRefresh` is set by cron).
+   * If GitHub rate-limits or fails, keeps returning the last persisted value instead of dropping it.
+   */
+  async getDownloads(forceRefresh = false): Promise<DownloadStats | null> {
+    const now = Date.now();
+    const cached = await this.ctx.storage.get<StoredDownloads>('downloads:stats');
+    const retryAfter = (await this.ctx.storage.get<number>('downloads:retry-after')) ?? 0;
+
+    const fresh = cached && now - cached.fetchedAt < DOWNLOADS_TTL_MS;
+    if (!forceRefresh && (fresh || (cached && now < retryAfter))) {
+      return {
+        total: cached.total,
+        milestone: cached.milestone,
+        updatedAt: new Date(cached.fetchedAt).toISOString(),
+      };
+    }
+
+    try {
+      const res = await fetch(`https://api.github.com/repos/${APP_REPO}/releases?per_page=100`, {
+        signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'unabridged-site',
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+      });
+      if (res.ok) {
+        const list = (await res.json()) as {
+          assets?: { name: string; download_count: number }[];
+        }[];
+        const total = list
+          .flatMap((r) => r.assets ?? [])
+          .filter((a) => isAppAsset(a.name))
+          .reduce((sum, a) => sum + (a.download_count || 0), 0);
+        // Never overwrite a valid saved count with 0 due to an unexpected empty payload.
+        if (total > 0 || !cached) {
+          const next: StoredDownloads = {
+            total,
+            milestone: formatMilestone(total),
+            fetchedAt: now,
+          };
+          await this.ctx.storage.put('downloads:stats', next);
+          await this.ctx.storage.delete(['downloads:retry-after']);
+          return {
+            total: next.total,
+            milestone: next.milestone,
+            updatedAt: new Date(next.fetchedAt).toISOString(),
+          };
+        }
+      } else {
+        console.error(`GitHub answered ${res.status} when refreshing download count`);
+        await this.ctx.storage.put('downloads:retry-after', now + DOWNLOADS_RETRY_BACKOFF_MS);
+      }
+    } catch {
+      console.error('Could not reach GitHub when refreshing download count');
+      await this.ctx.storage.put('downloads:retry-after', now + DOWNLOADS_RETRY_BACKOFF_MS);
+    }
+
+    if (cached) {
+      return {
+        total: cached.total,
+        milestone: cached.milestone,
+        updatedAt: new Date(cached.fetchedAt).toISOString(),
+      };
+    }
+    return null;
   }
 
   /**
