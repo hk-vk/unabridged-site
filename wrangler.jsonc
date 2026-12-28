@@ -30,6 +30,10 @@
   "durable_objects": {
     "bindings": [{ "name": "FEEDBACK_GATE", "class_name": "FeedbackGate" }]
   },
+  // The Android waitlist (worker/waitlist.ts); its tables are in migrations/.
+  "d1_databases": [
+    { "binding": "WAITLIST", "database_name": "unabridged-waitlist", "database_id": "ad274baa-f38f-460f-82bb-e06559eb4230" }
+  ],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FeedbackGate"] }],
   // Keep what the Worker logs (GitHub status lines only), not a log line per request: those
   // hold request headers, which include the visitor's IP address.

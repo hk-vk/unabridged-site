@@ -132,7 +132,7 @@ export function senderKey(ip: string): string {
 }
 
 /** The body, or null once it passes `limit` bytes; stops reading there. */
-async function readCapped(request: Request, limit: number): Promise<Uint8Array | null> {
+export async function readCapped(request: Request, limit: number): Promise<Uint8Array | null> {
   if (!request.body) return new Uint8Array();
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];

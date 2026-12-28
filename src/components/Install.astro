@@ -1,5 +1,6 @@
 ---
 // Install steps for each system. The tab for the visitor's own system is picked before the page paints.
+// The Android waitlist is one quiet line below, already open on an Android phone.
 import { repo } from '../site';
 import apple from '../brand/apple.svg?raw';
 import windows from '../brand/windows.svg?raw';
@@ -94,6 +95,18 @@ const os = [
   }
 </div>
 
+<div class="waitlist" data-waitlist id={`${id}-waitlist`}>
+  <button type="button" class="waitlist-open" aria-expanded="false" aria-controls={`${id}-waitlist-body`} data-waitlist-open>On Android? <span class="link">Join the waitlist</span></button>
+  <div class="waitlist-body" id={`${id}-waitlist-body`}>
+    <p class="waitlist-text" id={`${id}-waitlist-text`}>Android is in the works. Get one email when it’s ready.</p>
+    <form class="waitlist-form" novalidate>
+      <input type="email" name="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="you@example.com" aria-label="Email" aria-describedby={`${id}-waitlist-text ${id}-waitlist-status`} required />
+      <button type="submit" class="btn btn-primary">Join waitlist</button>
+    </form>
+    <p class="waitlist-status" id={`${id}-waitlist-status`} role="status"></p>
+  </div>
+</div>
+
 <script is:inline define:vars={{ id }}>
   // Runs right after the card, before it paints: open the visitor's own system.
   (() => {
@@ -102,6 +115,7 @@ const os = [
     const ua = navigator.userAgent.toLowerCase();
     const os = p.includes('win') ? 'windows' : (p.includes('linux') || ua.includes('x11')) && !ua.includes('android') ? 'linux' : 'mac';
     card.dataset.os = os;
+    if (ua.includes('android')) document.getElementById(`${id}-waitlist`).dataset.open = 'android';
     card.querySelectorAll('[data-os-tab]').forEach((t) => {
       const on = t.dataset.osTab === os;
       t.setAttribute('aria-selected', String(on));
@@ -111,6 +125,51 @@ const os = [
 </script>
 
 <script>
+  document.querySelectorAll<HTMLElement>('[data-waitlist]').forEach((box) => {
+    const open = box.querySelector<HTMLButtonElement>('[data-waitlist-open]')!;
+    const form = box.querySelector('form')!;
+    const input = form.querySelector('input')!;
+    const button = form.querySelector('button')!;
+    const status = box.querySelector<HTMLElement>('[role="status"]')!;
+
+    open.addEventListener('click', () => {
+      const on = box.toggleAttribute('data-open');
+      open.setAttribute('aria-expanded', String(on));
+      if (on) input.focus();
+    });
+
+    const fail = (message: string) => {
+      status.textContent = message;
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+    };
+    input.addEventListener('input', () => {
+      input.removeAttribute('aria-invalid');
+      status.textContent = '';
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (button.disabled) return;
+      if (!input.value.trim() || !input.checkValidity()) return fail('That email doesn’t look right.');
+      button.disabled = true;
+      try {
+        const res = await fetch('/api/waitlist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: input.value }),
+        });
+        const { message } = (await res.json()) as { message: string };
+        if (!res.ok) return fail(message);
+        form.hidden = true;
+        status.textContent = message;
+      } catch {
+        status.textContent = 'That didn’t go through. Check your connection and try again.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  });
+
   document.querySelectorAll<HTMLElement>('[data-install]').forEach((card) => {
     const tabs = [...card.querySelectorAll<HTMLButtonElement>('[data-os-tab]')];
     const select = (tab: HTMLButtonElement, focus = false) => {

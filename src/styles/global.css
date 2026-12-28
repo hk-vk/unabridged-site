@@ -121,6 +121,28 @@ p, li { text-wrap: pretty; }
 [data-copied] .copy-done { opacity: 1; transform: none; }
 .install-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 12px; padding: 0 4px; font-size: 13px; color: var(--color-muted); }
 
+/* The Android waitlist: one quiet line under the install card, already open on an Android phone. */
+.waitlist { width: min(100%, 620px); margin-top: 14px; font-size: 14px; color: var(--color-muted); }
+html:not(.js) .waitlist { display: none; }
+.waitlist-open { padding: 4px 0; }
+.waitlist-open .link { color: var(--color-ink); }
+.waitlist-body { display: none; }
+.waitlist[data-open] .waitlist-body { display: block; margin-top: 6px; }
+.waitlist[data-open='android'] .waitlist-open { display: none; }
+.waitlist-form { display: flex; gap: 8px; margin-top: 10px; }
+.waitlist-form[hidden] { display: none; }
+/* 16px, or phones zoom in on focus. */
+.waitlist-form input {
+  flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 12px; font-size: 16px;
+  background: var(--color-raised); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.waitlist-form input::placeholder { color: var(--color-muted); }
+.waitlist-form input[aria-invalid='true'] { box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+.waitlist-form .btn { flex: none; }
+.waitlist-form .btn:disabled { opacity: 0.6; }
+.waitlist-status { margin-top: 8px; color: var(--color-ink); }
+.waitlist-status:empty { display: none; }
+
 /* Interactions inside the app drawings */
 .np-chip, .np-press { transition: transform 120ms ease-out, background-color 180ms ease, color 180ms ease; }
 .np-chip:active, .np-press:active { transform: scale(0.96); }
