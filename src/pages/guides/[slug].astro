@@ -1,0 +1,79 @@
+---
+import { getCollection, render } from 'astro:content';
+import Guides from '../../layouts/Guides.astro';
+import { asset } from '../../site';
+
+export async function getStaticPaths() {
+  const guides = (await getCollection('guides')).sort((a, b) => a.data.order - b.data.order);
+  return guides.map((guide) => ({ params: { slug: guide.id }, props: { guide, others: guides.filter((g) => g.id !== guide.id) } }));
+}
+
+const { guide, others } = Astro.props;
+const { title, heading, description, published, updated } = guide.data;
+const { Content } = await render(guide);
+const site = Astro.site!;
+const path = `guides/${guide.id}/`;
+const url = (p: string) => new URL(asset(p), site).href;
+const day = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const publisher = { '@type': 'Organization', name: 'Unabridged', url: url('') };
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Article',
+      headline: heading,
+      description,
+      image: url('link-preview.jpg'),
+      datePublished: iso(published),
+      dateModified: iso(updated),
+      mainEntityOfPage: url(path),
+      author: publisher,
+      publisher,
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Unabridged', item: url('') },
+        { '@type': 'ListItem', position: 2, name: 'Guides', item: url('guides/') },
+        { '@type': 'ListItem', position: 3, name: heading, item: url(path) },
+      ],
+    },
+  ],
+};
+---
+
+<Guides title={title} description={description} path={path} type="article" jsonLd={jsonLd}>
+  <article>
+    <a href={asset('guides/')} class="mt-12 inline-block text-[14px] text-muted transition-colors hover:text-ink md:mt-16">Guides</a>
+    <h1 class="display mt-3 text-[clamp(2rem,4vw,2.75rem)]">{heading}</h1>
+    <p class="mt-4 mb-10 text-[14px] text-muted">Updated <time datetime={iso(updated)}>{day(updated)}</time></p>
+    <div class="guide"><Content /></div>
+  </article>
+  <nav class="mt-16 border-t border-line pt-8" aria-label="More guides">
+    <h2 class="text-[16px] font-semibold">More guides</h2>
+    <ul class="mt-4 grid gap-3 text-[15.5px]">
+      {others.map((g) => <li><a href={asset(`guides/${g.id}/`)} class="link">{g.data.heading}</a></li>)}
+    </ul>
+  </nav>
+</Guides>
+
+<style>
+  .guide { font-size: 17px; line-height: 1.65; }
+  .guide :global(p), .guide :global(ul), .guide :global(ol), .guide :global(pre), .guide :global(table) { margin: 0 0 20px; }
+  .guide :global(h2) { margin: 48px 0 14px; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
+  .guide :global(h3) { margin: 32px 0 10px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.35; }
+  .guide :global(ul) { padding-left: 22px; list-style: disc; }
+  .guide :global(ol) { padding-left: 24px; list-style: decimal; }
+  .guide :global(li) { margin-bottom: 8px; }
+  .guide :global(li::marker) { color: var(--color-muted); }
+  .guide :global(strong) { font-weight: 600; }
+  .guide :global(a) { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--color-ink) 30%, transparent); text-underline-offset: 3px; }
+  .guide :global(a:hover) { text-decoration-color: currentColor; }
+  .guide :global(code) { font-family: var(--font-mono); font-size: 0.86em; }
+  .guide :global(pre) { padding: 16px; border-radius: 12px; background: var(--color-ink); color: var(--color-paper); font-size: 15px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .guide :global(table) { display: block; overflow-x: auto; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+  .guide :global(th), .guide :global(td) { min-width: 130px; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--color-line); text-align: left; vertical-align: top; }
+  .guide :global(th) { font-weight: 600; }
+  .guide :global(td:first-child) { color: var(--color-muted); }
+</style>

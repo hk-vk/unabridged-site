@@ -12,6 +12,8 @@ export default defineConfig({
     react(),
     sitemap({ filter: (page) => !page.includes('/og') && !page.includes('/listening') }),
   ],
+  // Commands in the guides are plain text in the page's own black and white.
+  markdown: { syntaxHighlight: false },
   devToolbar: { enabled: false },
   vite: { plugins: [tailwindcss()] },
 });

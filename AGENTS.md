@@ -4,6 +4,7 @@ Landing page for Unabridged (the app lives in ../better-audible, repo hk-vk/unab
 modelled on BadgeBar's site (../Menubar-notifs/apps/web).
 
 - Changelog: /changelog is built from the app's CHANGELOG.md on GitHub (main), falling back to ../better-audible/CHANGELOG.md offline. Every push to main here is built and deployed by Cloudflare Workers Builds (trigger "Deploy main"). After each release, the app's release workflow (job `site`) calls the Workers Builds deploy hook "Unabridged release" (secret SITE_DEPLOY_HOOK in hk-vk/unabridged), which rebuilds the site.
+- Guides: search articles at /guides/, one Markdown file each in src/content/guides (the file name is the address). Text only. Say plainly that we make Unabridged, state its limits, and check claims about Audible before changing them; bump `updated` when you do.
 - Dev: `npm run dev` · Build: `npm run build` (output in dist/) · Deploy: `npm run deploy` (Cloudflare Workers static assets, wrangler.jsonc, custom domains unabridged.cc, www.unabridged.cc, and unabridged.hari.works). `cf deploy` tries to add the Astro Cloudflare adapter and `cf pages deploy` is unsupported, so this uses wrangler.
 - The page is black and white. Only the code-drawn app (src/components/app/*) uses the app's colours, from the app's
   docs/design-spec.md: Ember accent, cover-derived player fields, Allo / Literata / Geist Pixel.
