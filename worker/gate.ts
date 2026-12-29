@@ -11,6 +11,7 @@
 // - Filing: as the "Unabridged Feedback" GitHub App, never a personal account. Its
 //   installation token is asked for with only Issues: write on FEEDBACK_REPO, kept in memory
 //   only, and dropped when GitHub rejects it.
+// - Download count: reads the app's public releases with the same token.
 //
 // Secrets: GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID and GITHUB_APP_KEY (the App's private
 // key, PEM: PKCS#8, or the PKCS#1 file GitHub downloads).
@@ -125,14 +126,7 @@ export class FeedbackGate extends DurableObject<GateEnv> {
     }
 
     try {
-      const res = await fetch(`https://api.github.com/repos/${APP_REPO}/releases?per_page=100`, {
-        signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
-        headers: {
-          Accept: 'application/vnd.github+json',
-          'User-Agent': 'unabridged-site',
-          'X-GitHub-Api-Version': '2022-11-28',
-        },
-      });
+      const res = await this.releases();
       if (res.ok) {
         const list = (await res.json()) as {
           assets?: { name: string; download_count: number }[];
@@ -157,7 +151,10 @@ export class FeedbackGate extends DurableObject<GateEnv> {
           };
         }
       } else {
-        console.error(`GitHub answered ${res.status} when refreshing download count`);
+        const left = res.headers.get('x-ratelimit-remaining') ?? 'unknown';
+        console.error(
+          `GitHub answered ${res.status} when refreshing download count (requests left: ${left})`,
+        );
         await this.ctx.storage.put('downloads:retry-after', now + DOWNLOADS_RETRY_BACKOFF_MS);
       }
     } catch {
@@ -173,6 +170,34 @@ export class FeedbackGate extends DurableObject<GateEnv> {
       };
     }
     return null;
+  }
+
+  /**
+   * The app's releases, asked for as the GitHub App. Without a token GitHub counts requests by
+   * address, and Cloudflare's shared ones are nearly always over the limit. The releases are
+   * public, so when the token can't be had or is refused, this asks without one.
+   */
+  private async releases(): Promise<Response> {
+    const ask = (headers: Record<string, string>) =>
+      fetch(`https://api.github.com/repos/${APP_REPO}/releases?per_page=100`, {
+        // Never follow a redirect: it would carry the token somewhere else.
+        redirect: 'manual',
+        signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+        headers,
+      });
+    const blocked = Date.now() < ((await this.ctx.storage.get<number>('blocked-until')) ?? 0);
+    const token = blocked ? 'failed' : await this.installationToken();
+    if (token !== 'unconfigured' && token !== 'failed') {
+      const res = await ask(github(token));
+      if (res.ok) return res;
+      console.error(`GitHub answered ${res.status} when asked for releases with a token`);
+      if (res.status === 401) this.token = null;
+    }
+    return ask({
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'unabridged-site',
+      'X-GitHub-Api-Version': '2022-11-28',
+    });
   }
 
   /**
