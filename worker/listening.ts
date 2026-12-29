@@ -137,7 +137,7 @@ async function fetchOpenLibrary(title: string, author: string): Promise<{
   const data = await fetchJsonWithTimeout<{ docs?: OpenLibDoc[] }>(
     `https://openlibrary.org/search.json?${qs.toString()}`,
     3500,
-    { 'User-Agent': 'UnabridgedSite/1.0 (+https://unabridged.hari.works)' },
+    { 'User-Agent': 'UnabridgedSite/1.0 (+https://unabridged.cc)' },
   );
   const doc = data?.docs?.[0] ?? null;
   if (!doc?.key) return { doc, description: null };
@@ -145,7 +145,7 @@ async function fetchOpenLibrary(title: string, author: string): Promise<{
   const work = await fetchJsonWithTimeout<{ description?: string | { value?: string } }>(
     `https://openlibrary.org${doc.key}.json`,
     2500,
-    { 'User-Agent': 'UnabridgedSite/1.0 (+https://unabridged.hari.works)' },
+    { 'User-Agent': 'UnabridgedSite/1.0 (+https://unabridged.cc)' },
   );
   const raw = typeof work?.description === 'string' ? work.description : work?.description?.value;
   return { doc, description: raw && raw.trim().length > 40 ? trimSummary(raw) : null };

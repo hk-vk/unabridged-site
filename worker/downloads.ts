@@ -10,7 +10,7 @@
 import type { FeedbackGate } from './gate';
 
 const EDGE_TTL_SECONDS = 3600;
-const CACHE_KEY = 'https://unabridged.hari.works/__cache/api/downloads/v1';
+const CACHE_KEY = 'https://unabridged.cc/__cache/api/downloads/v1';
 
 export interface DownloadsEnv {
   FEEDBACK_GATE?: { getByName(name: string): Pick<FeedbackGate, 'getDownloads'> };

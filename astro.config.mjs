@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 // The deploy workflow passes in the site's URL and path; locally it serves from the root.
 export default defineConfig({
-  site: process.env.SITE_URL ?? 'https://unabridged.hari.works',
+  site: process.env.SITE_URL ?? 'https://unabridged.cc',
   base: process.env.SITE_BASE ?? '/',
   integrations: [
     react(),

@@ -1,5 +1,5 @@
 {
-  // A static site on Cloudflare Workers: the Astro build in dist/, served at unabridged.hari.works.
+  // A static site on Cloudflare Workers: the Astro build in dist/, served at unabridged.cc.
   // worker/index.ts rebuilds the site daily at 03:00 UTC through a deploy hook (secret DEPLOY_HOOK),
   // and takes the app's feedback at POST /api/feedback (worker/feedback.ts), which the
   // FeedbackGate Durable Object (worker/gate.ts) files as an issue in the private FEEDBACK_REPO
@@ -39,5 +39,9 @@
   // hold request headers, which include the visitor's IP address.
   "observability": { "logs": { "enabled": true, "invocation_logs": false } },
   "triggers": { "crons": ["0 3 * * *"] },
-  "routes": [{ "pattern": "unabridged.hari.works", "custom_domain": true }]
+  "routes": [
+    { "pattern": "unabridged.cc", "custom_domain": true },
+    { "pattern": "www.unabridged.cc", "custom_domain": true },
+    { "pattern": "unabridged.hari.works", "custom_domain": true }
+  ]
 }

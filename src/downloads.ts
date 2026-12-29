@@ -6,7 +6,7 @@ import { repo } from './site';
 // Cloudflare's shared build IPs never drop the count due to GitHub's 60 req/hr unauth limit.
 
 const slug = repo.replace('https://github.com/', '');
-const CACHED_STATS_URL = 'https://unabridged.hari.works/api/downloads';
+const CACHED_STATS_URL = 'https://unabridged.cc/api/downloads';
 
 // The update feed, signatures and install scripts are not the app.
 const isApp = (name: string) => !/(\.sig|\.xml|\.sh|\.ps1)$/.test(name);
