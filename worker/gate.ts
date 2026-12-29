@@ -183,7 +183,7 @@ export class FeedbackGate extends DurableObject<GateEnv> {
     let salt = await this.ctx.storage.get<string>(`salt:${day}`);
     if (!salt) {
       const stale = [...(await this.ctx.storage.list()).keys()].filter(
-        (key) => key !== 'blocked-until' && !key.startsWith(`day:${day}:`),
+        (key) => key !== 'blocked-until' && !key.startsWith(`day:${day}:`) && !key.startsWith('downloads:'),
       );
       // delete() takes up to 128 keys at a time.
       for (let at = 0; at < stale.length; at += 128) {

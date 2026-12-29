@@ -353,11 +353,22 @@ const ogImage = new URL(asset('link-preview.jpg'), site).href;
     margin-inline: 0;
     width: 100%;
   }
+  .install-pane .install-card[data-os='mac'] .os-tabs { grid-template-columns: 2.2fr 1fr 1fr 1fr; }
+  .install-pane .install-card[data-os='windows'] .os-tabs { grid-template-columns: 1fr 2.2fr 1fr 1fr; }
+  .install-pane .install-card[data-os='linux'] .os-tabs { grid-template-columns: 1fr 1fr 2.2fr 1fr; }
+  .install-pane .install-card[data-os='android'] .os-tabs { grid-template-columns: 1fr 1fr 1fr 2.2fr; }
   .install-pane .os-tab {
     font-size: 13px;
-    height: 33px;
-    gap: 5px;
+    height: 34px;
+    gap: 0;
   }
+  .install-pane .os-tab[aria-selected='true'] { gap: 6px; }
+  .install-pane .os-tab .os-label { max-width: 0; opacity: 0; overflow: hidden; }
+  .install-pane .os-tab[aria-selected='true'] .os-label { max-width: 84px; opacity: 1; }
+  .install-pane .os-pill { width: calc((100% - 4px) * 2.2 / 5.2); }
+  .install-pane [data-os='windows'] .os-pill { transform: translateX(calc(100% / 2.2)); }
+  .install-pane [data-os='linux'] .os-pill { transform: translateX(calc(200% / 2.2)); }
+  .install-pane [data-os='android'] .os-pill { transform: translateX(calc(300% / 2.2)); }
   .install-pane .command {
     font-size: 12px;
     min-height: 44px;

@@ -74,26 +74,46 @@ p, li { text-wrap: pretty; }
   border-radius: 18px; padding: 6px; background: var(--color-well);
   box-shadow: inset 0 0 0 1px var(--color-line);
 }
-.os-tabs { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 2px; }
+.os-tabs { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); padding: 2px; }
 .os-tab {
-  position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
-  height: 38px; border-radius: 12px; font-size: 14.5px; font-weight: 500; color: var(--color-muted);
-  transition: color 150ms ease;
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 7px;
+  height: 38px; border-radius: 12px; font-size: 14px; font-weight: 500; color: var(--color-muted);
+  white-space: nowrap; transition: color 150ms ease;
 }
 .os-tab:hover { color: var(--color-ink); }
 .os-tab[aria-selected='true'] { color: var(--color-ink); }
 .os-pill {
-  position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / 3);
+  position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / 4);
   border-radius: 12px; background: var(--color-raised);
   box-shadow: 0 0 0 1px var(--color-line), 0 1px 2px rgb(0 0 0 / 0.06);
   transition: transform 260ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 [data-os='windows'] .os-pill { transform: translateX(100%); }
 [data-os='linux'] .os-pill { transform: translateX(200%); }
+[data-os='android'] .os-pill { transform: translateX(300%); }
 .os-panel { display: none; padding: 14px 10px 10px; }
 [data-os='mac'] [data-os-panel='mac'],
 [data-os='windows'] [data-os-panel='windows'],
-[data-os='linux'] [data-os-panel='linux'] { display: block; }
+[data-os='linux'] [data-os-panel='linux'],
+[data-os='android'] [data-os-panel='android'] { display: block; }
+
+@media (max-width: 480px) {
+  .install-card[data-os='mac'] .os-tabs { grid-template-columns: 2.2fr 1fr 1fr 1fr; }
+  .install-card[data-os='windows'] .os-tabs { grid-template-columns: 1fr 2.2fr 1fr 1fr; }
+  .install-card[data-os='linux'] .os-tabs { grid-template-columns: 1fr 1fr 2.2fr 1fr; }
+  .install-card[data-os='android'] .os-tabs { grid-template-columns: 1fr 1fr 1fr 2.2fr; }
+  .os-tab { gap: 0; font-size: 13.5px; }
+  .os-tab[aria-selected='true'] { gap: 7px; }
+  .os-tab .os-label {
+    max-width: 0; opacity: 0; overflow: hidden;
+    transition: max-width 220ms cubic-bezier(0.25, 1, 0.5, 1), opacity 160ms ease;
+  }
+  .os-tab[aria-selected='true'] .os-label { max-width: 90px; opacity: 1; }
+  .os-pill { width: calc((100% - 4px) * 2.2 / 5.2); }
+  [data-os='windows'] .os-pill { transform: translateX(calc(100% / 2.2)); }
+  [data-os='linux'] .os-pill { transform: translateX(calc(200% / 2.2)); }
+  [data-os='android'] .os-pill { transform: translateX(calc(300% / 2.2)); }
+}
 
 .method-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; padding: 0 4px; }
 .method-label { font-size: 13px; color: var(--color-muted); }
@@ -121,27 +141,33 @@ p, li { text-wrap: pretty; }
 [data-copied] .copy-done { opacity: 1; transform: none; }
 .install-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 12px; padding: 0 4px; font-size: 13px; color: var(--color-muted); }
 
-/* The Android waitlist: one quiet line under the install card, already open on an Android phone. */
-.waitlist { width: min(100%, 620px); margin-top: 14px; font-size: 14px; color: var(--color-muted); }
-html:not(.js) .waitlist { display: none; }
-.waitlist-open { padding: 4px 0; }
-.waitlist-open .link { color: var(--color-ink); }
-.waitlist-body { display: none; }
-.waitlist[data-open] .waitlist-body { display: block; margin-top: 6px; }
-.waitlist[data-open='android'] .waitlist-open { display: none; }
-.waitlist-form { display: flex; gap: 8px; margin-top: 10px; }
+/* Integrated Android waitlist inside the Android tab */
+.waitlist-in .method-label { display: block; padding: 0 4px; margin-bottom: 8px; }
+.waitlist-form { display: flex; gap: 8px; }
 .waitlist-form[hidden] { display: none; }
 /* 16px, or phones zoom in on focus. */
 .waitlist-form input {
-  flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 12px; font-size: 16px;
+  flex: 1; min-width: 0; height: 48px; padding: 0 14px; border-radius: 12px; font-size: 16px;
   background: var(--color-raised); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-line);
 }
 .waitlist-form input::placeholder { color: var(--color-muted); }
 .waitlist-form input[aria-invalid='true'] { box-shadow: inset 0 0 0 1.5px var(--color-ink); }
-.waitlist-form .btn { flex: none; }
+.waitlist-form .btn { flex: none; height: 48px; }
 .waitlist-form .btn:disabled { opacity: 0.6; }
-.waitlist-status { margin-top: 8px; color: var(--color-ink); }
+.waitlist-status { margin-top: 8px; padding: 0 4px; font-size: 13.5px; color: var(--color-ink); }
 .waitlist-status:empty { display: none; }
+
+/* Mobile Home/Player switcher inside AndroidShowcase */
+.android-mobile-switch {
+  display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px;
+  background: rgba(18, 16, 24, 0.42); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.android-mobile-switch button {
+  height: 30px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 500;
+  color: rgba(255, 255, 255, 0.78); transition: background-color 160ms ease, color 160ms ease;
+}
+.android-mobile-switch button[aria-selected='true'] { background: #ffffff; color: #0b0b0c; }
 
 /* Interactions inside the app drawings */
 .np-chip, .np-press { transition: transform 120ms ease-out, background-color 180ms ease, color 180ms ease; }
@@ -208,7 +234,7 @@ html.js .reveal.in .wall { opacity: 1; }
 
 .releases { color: var(--color-muted); transition: color 150ms ease; }
 .releases:hover { color: var(--color-ink); }
-.os-icon { display: block; width: 15px; height: 15px; }
+.os-icon { display: block; width: 15px; height: 15px; flex: none; }
 .os-icon svg, .brand svg { display: block; width: 100%; height: 100%; }
 
 

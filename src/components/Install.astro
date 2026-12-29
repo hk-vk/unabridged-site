@@ -1,15 +1,18 @@
 ---
-// Install steps for each system. The tab for the visitor's own system is picked before the page paints.
-// The Android waitlist is one quiet line below, already open on an Android phone.
-import { repo } from '../site';
+// Install steps for macOS, Windows, Linux, plus an integrated Android waitlist tab.
+// The tab for the visitor's own OS (including Android phones) is picked before the page paints.
+import { repo, asset } from '../site';
+import { latestAndroidRelease } from '../changelog';
 import apple from '../brand/apple.svg?raw';
 import windows from '../brand/windows.svg?raw';
 import linux from '../brand/linux.svg?raw';
+import android from '../brand/android.svg?raw';
 
 interface Props { id: string }
 const { id } = Astro.props;
 const latest = `${repo}/releases/latest`;
 const dl = `${latest}/download`;
+const androidRelease = await latestAndroidRelease();
 
 const os = [
   {
@@ -36,7 +39,7 @@ const os = [
     label: 'Linux',
     icon: linux,
     methods: [{ name: 'Script', command: `curl -fsSL ${dl}/install.sh | sh`, where: 'Paste into a terminal.' }],
-    note: '',
+    note: 'x86_64 and ARM64.',
   },
 ];
 ---
@@ -46,13 +49,18 @@ const os = [
     <span class="os-pill" aria-hidden="true"></span>
     {
       os.map((o) => (
-        <button type="button" class="os-tab" role="tab" id={`${id}-tab-${o.key}`} aria-controls={`${id}-panel-${o.key}`} aria-selected={o.key === 'mac' ? 'true' : 'false'} tabindex={o.key === 'mac' ? 0 : -1} data-os-tab={o.key}>
+        <button type="button" class="os-tab" role="tab" id={`${id}-tab-${o.key}`} aria-controls={`${id}-panel-${o.key}`} aria-selected={o.key === 'mac' ? 'true' : 'false'} tabindex={o.key === 'mac' ? 0 : -1} data-os-tab={o.key} aria-label={o.label} title={o.label}>
           <span class="os-icon" set:html={o.icon} />
-          {o.label}
+          <span class="os-label">{o.label}</span>
         </button>
       ))
     }
+    <button type="button" class="os-tab" role="tab" id={`${id}-tab-android`} aria-controls={`${id}-panel-android`} aria-selected="false" tabindex={-1} data-os-tab="android" aria-label="Android" title="Android">
+      <span class="os-icon" set:html={android} />
+      <span class="os-label">Android</span>
+    </button>
   </div>
+
   {
     os.map((o) => (
       <div class="os-panel" role="tabpanel" id={`${id}-panel-${o.key}`} aria-labelledby={`${id}-tab-${o.key}`} data-os-panel={o.key}>
@@ -93,17 +101,45 @@ const os = [
       </div>
     ))
   }
-</div>
 
-<div class="waitlist" data-waitlist id={`${id}-waitlist`}>
-  <button type="button" class="waitlist-open" aria-expanded="false" aria-controls={`${id}-waitlist-body`} data-waitlist-open>On Android? <span class="link">Join the waitlist</span></button>
-  <div class="waitlist-body" id={`${id}-waitlist-body`}>
-    <p class="waitlist-text" id={`${id}-waitlist-text`}>Android is in the works. Get one email when it’s ready.</p>
-    <form class="waitlist-form" novalidate>
-      <input type="email" name="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="you@example.com" aria-label="Email" aria-describedby={`${id}-waitlist-text ${id}-waitlist-status`} required />
-      <button type="submit" class="btn btn-primary">Join waitlist</button>
-    </form>
-    <p class="waitlist-status" id={`${id}-waitlist-status`} role="status"></p>
+  <div class="os-panel" role="tabpanel" id={`${id}-panel-android`} aria-labelledby={`${id}-tab-android`} data-os-panel="android">
+    {androidRelease ? (
+      <div>
+        <div class="method-row">
+          <span class="method-label">Signed APK · updates in-app after install.</span>
+          <span class="method-label">v{androidRelease.version}</span>
+        </div>
+        <a href={androidRelease.arm64Url} class="btn btn-primary w-full !h-[52px] !rounded-[12px] text-[15px]">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 2.5v8.2M4.8 7.8 8 11l3.2-3.2M2.8 13.5h10.4" />
+          </svg>
+          Download Unabridged {androidRelease.version} (APK)
+        </a>
+        <div class="install-foot">
+          <span>Android 8 or later · 64-bit</span>
+          <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {androidRelease.armv7Url && <a class="releases" href={androidRelease.armv7Url}>32-bit (armv7)</a>}
+            <a class="releases" href={asset('changelog/#android')}>Changelog</a>
+            <a class="releases" href={androidRelease.releaseUrl}>Release</a>
+          </span>
+        </div>
+      </div>
+    ) : (
+      <div>
+        <div class="waitlist-in" data-waitlist id={`${id}-waitlist`}>
+          <p class="method-label" id={`${id}-waitlist-text`}>Android is in final testing. Get one email when the first APK drops.</p>
+          <form class="waitlist-form" novalidate>
+            <input type="email" name="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="you@example.com" aria-label="Email" aria-describedby={`${id}-waitlist-text ${id}-waitlist-status`} required />
+            <button type="submit" class="btn btn-primary">Notify me</button>
+          </form>
+          <p class="waitlist-status" id={`${id}-waitlist-status`} role="status"></p>
+        </div>
+        <div class="install-foot">
+          <span>Android 8 or later · coming soon</span>
+          <a class="releases" href={asset('changelog/#android')}>Android changelog</a>
+        </div>
+      </div>
+    )}
   </div>
 </div>
 
@@ -113,9 +149,14 @@ const os = [
     const card = document.getElementById(id);
     const p = (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '').toLowerCase();
     const ua = navigator.userAgent.toLowerCase();
-    const os = p.includes('win') ? 'windows' : (p.includes('linux') || ua.includes('x11')) && !ua.includes('android') ? 'linux' : 'mac';
+    const os = ua.includes('android')
+      ? 'android'
+      : p.includes('win')
+        ? 'windows'
+        : p.includes('linux') || ua.includes('x11')
+          ? 'linux'
+          : 'mac';
     card.dataset.os = os;
-    if (ua.includes('android')) document.getElementById(`${id}-waitlist`).dataset.open = 'android';
     card.querySelectorAll('[data-os-tab]').forEach((t) => {
       const on = t.dataset.osTab === os;
       t.setAttribute('aria-selected', String(on));
@@ -126,17 +167,10 @@ const os = [
 
 <script>
   document.querySelectorAll<HTMLElement>('[data-waitlist]').forEach((box) => {
-    const open = box.querySelector<HTMLButtonElement>('[data-waitlist-open]')!;
     const form = box.querySelector('form')!;
     const input = form.querySelector('input')!;
     const button = form.querySelector('button')!;
     const status = box.querySelector<HTMLElement>('[role="status"]')!;
-
-    open.addEventListener('click', () => {
-      const on = box.toggleAttribute('data-open');
-      open.setAttribute('aria-expanded', String(on));
-      if (on) input.focus();
-    });
 
     const fail = (message: string) => {
       status.textContent = message;
