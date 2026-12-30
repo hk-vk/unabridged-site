@@ -4,8 +4,8 @@ import Guides from '../../layouts/Guides.astro';
 import { asset } from '../../site';
 
 const guides = (await getCollection('guides')).sort((a, b) => a.data.order - b.data.order);
-const title = 'Audible and audiobook guides · Unabridged';
-const description = 'Plain guides to listening to Audible on Windows, Mac, Linux and Android, reading along with an audiobook, and playing your own M4B files.';
+const title = 'Audible, Audiobookshelf and audiobook guides · Unabridged';
+const description = 'Plain guides to listening to Audible and Audiobookshelf on Windows, Mac, Linux and Android, reading along with an audiobook, and playing your own M4B files.';
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',

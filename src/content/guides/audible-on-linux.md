@@ -33,7 +33,7 @@ Choose it if you want an archive of your books. Your place in that other player 
 
 [Unabridged](/) signs in to your Audible account and shows your library in a desktop app. You can stream a book or download it for later, and your place stays in step with your phone. It has chapters, a sleep timer, speeds from 0.75× to 2.5× and a mini player. Your desktop's media controls work too.
 
-It can also show the words as the narrator speaks. The transcript is made on your computer, so you don't need the ebook. See [how to read along with an audiobook](/guides/audible-read-along/).
+It can also show the words as the narrator speaks. The transcript is made on your computer, so you don't need the ebook. See [how to read along with an audiobook](/guides/audible-read-along/). If you also self-host books, Unabridged connects to [Audiobookshelf](/guides/audiobookshelf-desktop-app/) and plays [local MP3 and M4B files](/guides/play-m4b-audiobooks/) in the same app.
 
 ### Install Unabridged on Linux
 

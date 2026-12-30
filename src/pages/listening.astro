@@ -9,9 +9,9 @@ import github from '../brand/github.svg?raw';
 const site = Astro.site!;
 const title = 'Listening · Unabridged';
 const description =
-  'Shared from a listening session in Unabridged, the free open source audiobook player for Mac, Windows and Linux.';
+  'Shared from a listening session in Unabridged, the free open source Audible and Audiobookshelf player for Mac, Windows, Linux and Android.';
 const pageUrl = new URL(asset('listening/'), site).href;
-const ogImage = new URL(asset('link-preview.jpg'), site).href;
+const ogImage = new URL(asset('link-preview-v2.jpg'), site).href;
 ---
 
 <!doctype html>
@@ -79,7 +79,7 @@ const ogImage = new URL(asset('link-preview.jpg'), site).href;
           <h1 class="book-title">Listening on Unabridged</h1>
           <p class="book-byline">Free desktop audiobook player</p>
           <p class="book-summary">
-            Open a book link shared from Discord or Unabridged to preview its details here, or install Unabridged for Mac, Windows and Linux.
+            Open a book link shared from Discord or Unabridged to preview its details here, or install Unabridged for Mac, Windows, Linux and Android.
           </p>
         </div>
       </section>
@@ -92,7 +92,7 @@ const ogImage = new URL(asset('link-preview.jpg'), site).href;
           <div>
             <h2 class="text-[16px] font-semibold tracking-[-0.015em] leading-[1.2]">Listen in Unabridged</h2>
             <p class="mt-0.5 text-[13.5px] leading-[1.35] text-muted">
-              Free native player for Mac, Windows &amp; Linux.
+              Free native player for Mac, Windows, Linux &amp; Android.
             </p>
           </div>
         </div>

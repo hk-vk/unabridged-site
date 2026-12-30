@@ -3,7 +3,7 @@ title: "How to play M4B audiobooks on Windows, Mac and Linux"
 heading: "How to play M4B and MP3 audiobooks on your computer"
 description: "Play M4B and MP3 audiobooks on Windows, Mac or Linux with chapters and a saved place. Compare VLC, Apple Books, Audiobookshelf and Unabridged."
 summary: "Keep your chapters and your place with files you already have."
-order: 7
+order: 10
 published: 2026-12-30
 updated: 2026-12-30
 ---
@@ -15,7 +15,7 @@ An M4B file is an audiobook in one file, usually with its chapters and cover ins
 | VLC | Windows, Mac, Linux | Playing a file right now |
 | Apple Books | Mac | People who already use Apple Books |
 | Audiobookshelf | Your own server | A shared library on many devices |
-| Unabridged | Windows, Mac, Linux, Android | Your files and Audible books in one place |
+| Unabridged | Windows, Mac, Linux, Android | Local files, Audible and Audiobookshelf in one place |
 
 ## VLC
 
@@ -27,7 +27,7 @@ Apple Books comes with every Mac. Drag an M4B file into it, and the book appears
 
 ## Audiobookshelf
 
-[Audiobookshelf](https://www.audiobookshelf.org) is an open source server for audiobooks and podcasts. You run it on your own computer or server, then listen in a browser or an app. It takes more setup, and it pays off if several people or devices share one library.
+[Audiobookshelf](https://www.audiobookshelf.org) is an open source server for audiobooks and podcasts. You run it on your own computer or server, then listen in a browser or an app — including [Unabridged](/guides/audiobookshelf-desktop-app/). It takes more setup, and it pays off if several people or devices share one library.
 
 ## Unabridged
 
@@ -44,7 +44,7 @@ It plays MP3, M4B, M4A, AAC, WAV, FLAC and AIFF. Your files stay where they are.
 - **Your place** is saved for each book.
 - **[Read along](/guides/audible-read-along/)** works with your own books too.
 
-If you have an Audible account, you can connect it later in Settings and see everything in one library.
+If you have an Audible account or an [Audiobookshelf server](/guides/audible-and-audiobookshelf-together/), you can connect them later in Settings and see everything in one library.
 
 ## Common questions
 

@@ -3,7 +3,7 @@ title: "A free, open source Audible app for Android"
 heading: "An open source Audible app for Android"
 description: "Unabridged is a free, open source Audible app for Android 8 or later, with offline downloads, sync and read along. See how it compares and how to install it."
 summary: "What it does, how it differs from Audible’s app, and how to install it."
-order: 6
+order: 9
 published: 2026-12-30
 updated: 2026-12-30
 ---
@@ -17,7 +17,7 @@ For many people, Audible's app is the right one. It's official, it's on Google P
 Try Unabridged if you want:
 
 - **Read along without the ebook.** Your phone writes down the words as you listen. Audible's Read & Listen needs the matching Kindle ebook. [Compare the two](/guides/audible-read-along/).
-- **Your own files in the same library.** Add audiobooks you got elsewhere and keep them beside your Audible ones.
+- **Audiobookshelf and your own files in the same library.** Connect a self-hosted [Audiobookshelf server](/guides/audiobookshelf-android-app/) or add audiobooks you got elsewhere and keep them beside your Audible ones.
 - **An app you can inspect.** The [source code](https://github.com/hk-vk/unabridged) is public.
 - **The same app on your computer.** Unabridged also runs on [Windows](/guides/audible-on-windows/), [Mac](/guides/audible-on-mac/) and [Linux](/guides/audible-on-linux/).
 

@@ -3,7 +3,7 @@ title: "How to read along with an Audible audiobook"
 heading: "How to read along with an Audible audiobook"
 description: "See the words while you listen to Audible. Compare Audible’s Read & Listen, which needs the Kindle ebook, with read along made on your own device."
 summary: "See the words as you listen, with or without the ebook."
-order: 4
+order: 7
 published: 2026-12-30
 updated: 2026-12-30
 ---
@@ -58,4 +58,4 @@ New to this? Start with [how to read a book while listening to it](/guides/read-
 
 People read along to keep their attention on the book, to follow a narrator in a language they're learning, or to see how a name might be spelled. It's also handy when the room gets loud for a moment and you miss a sentence.
 
-It works with [your own audiobook files](/guides/play-m4b-audiobooks/) too, so you can try it without an Audible account.
+It works with [Audiobookshelf](/guides/audiobookshelf-desktop-app/) and [your own audiobook files](/guides/play-m4b-audiobooks/) too, so you can try it without an Audible account.

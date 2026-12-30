@@ -38,7 +38,7 @@ Sign in at [audible.com](https://www.audible.com), or your own country's Audible
 - keep a mini player floating above your work
 - see the chapter in Control Center, and your book's cover and progress in the Dock
 - [read along](/guides/audible-read-along/) as the narrator speaks
-- play your own [MP3 and M4B files](/guides/play-m4b-audiobooks/) beside your Audible books
+- connect an [Audiobookshelf server](/guides/audiobookshelf-desktop-app/) or play your own [MP3 and M4B files](/guides/play-m4b-audiobooks/) beside your Audible books
 
 ### Install Unabridged on a Mac
 

@@ -36,7 +36,7 @@ You need to be online, and the player is one more tab to lose.
 - pause and skip from Windows' media controls and the taskbar preview
 - keep a small player on top of your other windows
 - [read along](/guides/audible-read-along/) as the narrator speaks
-- add your own [MP3 and M4B audiobooks](/guides/play-m4b-audiobooks/)
+- connect an [Audiobookshelf server](/guides/audiobookshelf-desktop-app/) or add your own [MP3 and M4B audiobooks](/guides/play-m4b-audiobooks/)
 
 ### Install Unabridged on Windows
 

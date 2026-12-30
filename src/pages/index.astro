@@ -16,11 +16,11 @@ import github from '../brand/github.svg?raw';
 
 const site = Astro.site!;
 const [count, androidRelease] = await Promise.all([downloads(), latestAndroidRelease()]);
-const title = 'Unabridged: the ultimate Audible client for Mac, Windows, Linux and Android';
-const description = 'A free, open source Audible client for Mac, Windows, Linux and Android. Listen offline, read along as the narrator speaks, and pick up on your phone.';
+const title = 'Unabridged: Audible & Audiobookshelf client for Mac, Windows, Linux and Android';
+const description = 'A free, open source Audible and Audiobookshelf client for Mac, Windows, Linux and Android. Listen offline, read along as the narrator speaks, and play your own M4B files.';
 const pageUrl = new URL(asset(''), site).href;
-const ogImage = new URL(asset('link-preview.jpg'), site).href;
-const ogAlt = 'Unabridged, the ultimate Audible client, free and open source for Mac, Windows and Linux, beside a shelf of classic audiobooks.';
+const ogImage = new URL(asset('link-preview-v2.jpg'), site).href;
+const ogAlt = 'Unabridged, a free and open source Audible and Audiobookshelf client for Mac, Windows, Linux and Android, beside a shelf of classic audiobooks.';
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
@@ -31,13 +31,20 @@ const jsonLd = {
   operatingSystem: 'macOS, Windows, Linux, Android',
   image: ogImage,
   downloadUrl: `${repo}/releases/latest`,
+  featureList: [
+    'Audible library streaming and offline downloads',
+    'Audiobookshelf server streaming, downloads, progress and bookmark sync',
+    'Local M4B, MP3, M4A, AAC, FLAC and WAV audiobooks',
+    'On-device Read Along transcription without needing an ebook',
+    'Floating mini player on desktop and cross-device progress sync',
+  ],
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
 
 const points = [
-  { icon: 'subtitle', text: 'Read along as the narrator speaks' },
-  { icon: 'pip', text: 'A mini player that floats over your work' },
-  { icon: 'refresh', text: 'Pick up where you left off on your phone' },
+  { icon: 'audiobookshelf', text: 'Audible, Audiobookshelf and your own files in one place' },
+  { icon: 'subtitle', text: 'Read along as the narrator speaks, offline on your device' },
+  { icon: 'pip', text: 'A mini player on desktop, synced with Android' },
 ];
 
 const features = [
@@ -87,6 +94,7 @@ const features = [
         Unabridged
       </a>
       <nav class="flex shrink-0 items-center gap-3 text-[14px] sm:gap-5">
+        <a href={asset('guides/')} class="hidden text-muted transition-colors hover:text-ink sm:inline">Guides</a>
         <a href={asset('changelog/')} class="hidden text-muted transition-colors hover:text-ink sm:inline">Changelog</a>
         <a href={repo} aria-label="GitHub" class="flex size-10 items-center justify-center gap-2 text-muted transition-colors hover:text-ink sm:size-auto"><span class="brand size-[18px] sm:size-[17px]" set:html={github} /><span class="hidden sm:inline">GitHub</span></a>
         <a href="#install-top" class="btn btn-primary btn-small">Download</a>
@@ -97,10 +105,10 @@ const features = [
       <section class="hero mx-auto grid max-w-[1180px] [&>*]:min-w-0 items-center gap-12 px-5 pt-10 sm:px-8 md:grid-cols-[1.05fr_1fr] md:pt-16">
         <div class="intro">
           <h1 class="display text-[clamp(2rem,4vw,3.25rem)]">
-            The ultimate Audible client<br />
+            Audible &amp; Audiobookshelf<br />
             for <span class="os-rotate" data-os-rotate><span data-word>Mac</span></span>
           </h1>
-          <p class="mt-5 max-w-[38ch] text-[17px] leading-[1.5] text-muted">Your whole Audible library, offline, in a fast native app. {count ? <>Free, open source, and downloaded <span class="font-medium text-ink">{count} times</span>.</> : 'Free and open source.'}</p>
+          <p class="mt-5 max-w-[40ch] text-[17px] leading-[1.5] text-muted">Your Audible library, Audiobookshelf server and local files, offline, in one fast native app. {count ? <>Free, open source, and downloaded <span class="font-medium text-ink">{count} times</span>.</> : 'Free and open source.'}</p>
           <ul class="points mt-7">
             {points.map((pt) => (
               <li><span class="pt-icon" style={`--icon: url(${asset(`icons/${pt.icon}.svg`)})`} />{pt.text}</li>
@@ -160,7 +168,7 @@ const features = [
       </section>
 
       <p class="mx-auto max-w-[1180px] px-5 pt-20 pb-16 text-center text-[14px] text-muted sm:px-8">
-        Talks to Amazon and Audible for your books, to Open Library and Google Books for covers your own files are missing, and to us only when you send feedback. No analytics, no account with us.
+        Talks to Amazon and Audible, or your own Audiobookshelf server, to Open Library and Google Books for covers your own files are missing, and to us only when you send feedback. No analytics, no account with us.
       </p>
     </main>
 

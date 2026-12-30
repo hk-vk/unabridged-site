@@ -15,7 +15,7 @@ const [desktop, android, androidLatest] = await Promise.all([
 const title = 'Changelog · Unabridged';
 const description = `What's new in each version of Unabridged for desktop and Android. Latest desktop: ${desktop[0]?.version ?? '0.5.2'}${android[0] ? `, Android: ${android[0].version}` : ''}.`;
 const pageUrl = new URL(asset('changelog/'), site).href;
-const ogImage = new URL(asset('link-preview.jpg'), site).href;
+const ogImage = new URL(asset('link-preview-v2.jpg'), site).href;
 const day = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const jsonLd = {
@@ -62,6 +62,7 @@ const jsonLd = {
         Unabridged
       </a>
       <nav class="flex shrink-0 items-center gap-3 text-[14px] sm:gap-5">
+        <a href={asset('guides/')} class="hidden text-muted transition-colors hover:text-ink sm:inline">Guides</a>
         <a href={repo} aria-label="GitHub" class="flex size-10 items-center justify-center gap-2 text-muted transition-colors hover:text-ink sm:size-auto"><span class="brand size-[18px] sm:size-[17px]" set:html={github} /><span class="hidden sm:inline">GitHub</span></a>
         <a href={asset('#install-top')} class="btn btn-primary btn-small">Download</a>
       </nav>

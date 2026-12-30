@@ -3,7 +3,7 @@ title: "Immersion reading: how to read and listen at the same time"
 heading: "How to read a book while listening to it"
 description: "Immersion reading means following the words while the audiobook plays. Learn how to do it with a paper book, an ebook or only the audiobook, and if it helps."
 summary: "Immersion reading with a paper book, an ebook or only the audiobook."
-order: 5
+order: 8
 published: 2026-12-30
 updated: 2026-12-30
 ---
@@ -34,7 +34,7 @@ If you own the matching Kindle ebook and Audible audiobook, Read & Listen highli
 [Unabridged](/) is a free, open source audiobook app that we make for Windows, Mac, Linux and Android. It writes down the narration on your own device and lights up each line as it's read.
 
 1. [Install Unabridged](/#install-top).
-2. Sign in with Audible, or add [your own MP3 or M4B files](/guides/play-m4b-audiobooks/).
+2. Sign in with Audible, connect your [Audiobookshelf server](/guides/audiobookshelf-desktop-app/), or add [your own MP3 or M4B files](/guides/play-m4b-audiobooks/).
 3. Play a book and open **Read along**.
 
 The words come from speech recognition, so names and unusual words can be wrong. If you need the exact text, use the book itself. Our [Audible read along guide](/guides/audible-read-along/) covers the settings and compares it with Read & Listen.
