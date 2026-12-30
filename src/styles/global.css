@@ -48,9 +48,6 @@ body {
 p, li { text-wrap: pretty; }
 /* The name, in the app’s UI face. */
 .wordmark { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
-.os-rotate { display: inline-block; color: var(--color-muted); }
-.os-rotate [data-word] { display: inline-block; transition: opacity 260ms ease, transform 420ms var(--ease-out), filter 260ms ease; }
-.os-rotate [data-word].out { opacity: 0; transform: translateY(-0.18em); filter: blur(4px); }
 
 /* Buttons: rounded rectangles, like the app */
 .btn {
