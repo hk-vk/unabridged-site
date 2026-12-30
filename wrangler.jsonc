@@ -25,7 +25,8 @@
   // caps are in the gate.
   "ratelimits": [
     { "name": "FEEDBACK_PER_SENDER", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },
-    { "name": "FEEDBACK_ALL", "namespace_id": "4102", "simple": { "limit": 20, "period": 60 } }
+    { "name": "FEEDBACK_ALL", "namespace_id": "4102", "simple": { "limit": 20, "period": 60 } },
+    { "name": "FEEDBACK_CHECKS", "namespace_id": "4103", "simple": { "limit": 30, "period": 60 } }
   ],
   "durable_objects": {
     "bindings": [{ "name": "FEEDBACK_GATE", "class_name": "FeedbackGate" }]

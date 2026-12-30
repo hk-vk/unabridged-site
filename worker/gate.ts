@@ -11,19 +11,28 @@
 // - Filing: as the "Unabridged Feedback" GitHub App, never a personal account. Its
 //   installation token is asked for with only Issues: write on FEEDBACK_REPO, kept in memory
 //   only, and dropped when GitHub rejects it.
+// - Conversations: each filed message gets a random code, sent back to the app that sent it.
+//   Only the code's hash is kept, beside its issue number, for as long as the issue may be
+//   answered. Whoever holds the code can read the issue's status and answers and write back.
 // - Download count: reads the app's public releases with the same token.
 //
 // Secrets: GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID and GITHUB_APP_KEY (the App's private
 // key, PEM: PKCS#8, or the PKCS#1 file GitHub downloads).
 
 import { DurableObject } from 'cloudflare:workers';
-import { issue, type Feedback } from './feedback';
+import { conversation, wroteBack, type Comment, type Conversation } from './conversation';
+import { issue, type Feedback, type Refusal } from './feedback';
 
 // Far above what a small app's listeners send (a few a week), low enough that a flood is
 // at most this many issues a day.
 const DAILY_ALL = 200;
 const DAILY_PER_SENDER = 20;
 const GITHUB_TIMEOUT_MS = 10_000;
+/**
+ * How long a conversation is remembered before GitHub is asked again. Even a full day's flood
+ * of conversations, all checked nonstop, then stays within GitHub's 5,000 requests an hour.
+ */
+const CONVERSATION_TTL_MS = 5 * 60_000;
 /** The shortest and longest GitHub back-off, in milliseconds. */
 const BACK_OFF = { min: 60_000, max: 24 * 60 * 60_000 };
 
@@ -51,7 +60,11 @@ function formatMilestone(n: number): string | undefined {
   return `${Math.floor(n / 1000)}k+`;
 }
 
-export type Outcome = 'filed' | 'full' | 'busy' | 'unconfigured' | 'failed';
+/** A conversation as a check reports it. */
+export type Thread = { code: string } & (
+  | Conversation
+  | { status: 'unknown' | 'unavailable'; answers: [] }
+);
 
 export interface GateEnv {
   FEEDBACK_REPO?: string;
@@ -63,10 +76,85 @@ export interface GateEnv {
 export class FeedbackGate extends DurableObject<GateEnv> {
   /** The installation token, in memory only. */
   private token: { value: string; expires: number } | null = null;
+  /** Conversations read lately, by issue number, in memory only. */
+  private recent = new Map<number, { conversation: Conversation; at: number }>();
 
-  async file(feedback: Feedback, sender: string): Promise<Outcome> {
+  /** Files `feedback` as a new issue. The code is the sender's way back to it. */
+  async file(feedback: Feedback, sender: string): Promise<{ code: string } | Refusal> {
+    const refused = await this.takePlace(sender);
+    if (refused) return refused;
+    const response = await this.ask('POST', '/issues', issue(feedback));
+    // Not found here means the repo, not a conversation.
+    if (typeof response === 'string') return response === 'unknown' ? 'failed' : response;
+    const { number } = (await response.json()) as { number: number };
+    const code = hex(crypto.getRandomValues(new Uint8Array(32)));
+    await this.ctx.storage.put(await threadKey(code), number);
+    return { code };
+  }
+
+  /** Adds `message` to the conversation `code` opens, and reopens its issue. */
+  async writeBack(
+    code: string,
+    message: string,
+    sender: string,
+  ): Promise<{ at: string } | Refusal> {
+    const number = await this.ctx.storage.get<number>(await threadKey(code));
+    if (!number) return 'unknown';
+    const refused = await this.takePlace(sender);
+    if (refused) return refused;
+    // Reopened first: if the comment then fails, trying again doesn't file it twice.
+    const reopened = await this.ask('PATCH', `/issues/${number}`, { state: 'open' });
+    if (typeof reopened === 'string') return reopened;
+    const response = await this.ask('POST', `/issues/${number}/comments`, {
+      body: wroteBack(message),
+    });
+    this.recent.delete(number);
+    if (typeof response === 'string') return response;
+    const { created_at } = (await response.json()) as { created_at: string };
+    return { at: created_at };
+  }
+
+  /** Where each conversation stands. One that can't be read doesn't hold up the others. */
+  async check(codes: string[]): Promise<Thread[]> {
+    // Asked for once up front, so the reads below share it.
+    if (codes.length > 0) await this.installationToken();
+    return Promise.all(
+      codes.map(async (code): Promise<Thread> => {
+        const number = await this.ctx.storage.get<number>(await threadKey(code));
+        const found = number ? await this.read(number) : 'unknown';
+        return typeof found === 'string' ? { code, status: found, answers: [] } : { code, ...found };
+      }),
+    );
+  }
+
+  private async read(number: number): Promise<Conversation | 'unknown' | 'unavailable'> {
+    const known = this.recent.get(number);
+    if (known && Date.now() - known.at < CONVERSATION_TTL_MS) return known.conversation;
+    // While GitHub can't be asked, what was read last still stands.
+    const fallback = known?.conversation ?? 'unavailable';
+
+    const found = await this.ask('GET', `/issues/${number}`);
+    if (found === 'unknown') return 'unknown';
+    if (typeof found === 'string') return fallback;
+    const { state, comments: count } = (await found.json()) as { state: string; comments: number };
+    const comments: Comment[] = [];
+    for (let page = 1; page <= Math.ceil(count / 100); page++) {
+      const response = await this.ask(
+        'GET',
+        `/issues/${number}/comments?per_page=100&page=${page}`,
+      );
+      if (typeof response === 'string') return fallback;
+      comments.push(...((await response.json()) as Comment[]));
+    }
+    const read = conversation(state === 'closed', comments);
+    this.recent.set(number, { conversation: read, at: Date.now() });
+    return read;
+  }
+
+  /** Counts a message against today's caps, or says why it can't be sent. */
+  private async takePlace(sender: string): Promise<Refusal | null> {
     const now = Date.now();
-    if (now < ((await this.ctx.storage.get<number>('blocked-until')) ?? 0)) return 'busy';
+    if (await this.blocked()) return 'busy';
 
     const day = new Date(now).toISOString().slice(0, 10);
     const allKey = `day:${day}:all`;
@@ -77,27 +165,41 @@ export class FeedbackGate extends DurableObject<GateEnv> {
     const mine = (await this.ctx.storage.get<number>(senderKey)) ?? 0;
     if (all >= DAILY_ALL || mine >= DAILY_PER_SENDER) return 'full';
     await this.ctx.storage.put({ [allKey]: all + 1, [senderKey]: mine + 1 });
+    return null;
+  }
 
+  private async blocked(): Promise<boolean> {
+    return Date.now() < ((await this.ctx.storage.get<number>('blocked-until')) ?? 0);
+  }
+
+  /** Asks GitHub about FEEDBACK_REPO as the App: its answer when it's a success, or why not. */
+  private async ask(
+    method: 'GET' | 'POST' | 'PATCH',
+    path: string,
+    body?: object,
+  ): Promise<Response | Refusal> {
+    if (await this.blocked()) return 'busy';
     const token = await this.installationToken();
     if (token === 'unconfigured' || token === 'failed') return token;
     const repo = this.env.FEEDBACK_REPO;
     let response: Response;
     try {
-      response = await fetch(`https://api.github.com/repos/${repo}/issues`, {
-        method: 'POST',
+      response = await fetch(`https://api.github.com/repos/${repo}${path}`, {
+        method,
         // Never follow a redirect: it would carry the token somewhere else.
         redirect: 'manual',
         signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
         headers: github(token),
-        body: JSON.stringify(issue(feedback)),
+        body: body && JSON.stringify(body),
       });
     } catch {
-      console.error('Could not reach GitHub to file feedback');
+      console.error('Could not reach GitHub about feedback');
       return 'failed';
     }
-    if (response.status === 201) return 'filed';
+    if (response.ok) return response;
     // The status only: the answer could quote the feedback back.
-    console.error(`GitHub answered ${response.status} when filing feedback`);
+    console.error(`GitHub answered ${response.status} to a feedback ${method}`);
+    if (response.status === 404 || response.status === 410) return 'unknown';
     if (response.status === 401) this.token = null;
     if (response.status === 403 || response.status === 429) {
       await this.backOff(response);
@@ -185,8 +287,7 @@ export class FeedbackGate extends DurableObject<GateEnv> {
         signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
         headers,
       });
-    const blocked = Date.now() < ((await this.ctx.storage.get<number>('blocked-until')) ?? 0);
-    const token = blocked ? 'failed' : await this.installationToken();
+    const token = (await this.blocked()) ? 'failed' : await this.installationToken();
     if (token !== 'unconfigured' && token !== 'failed') {
       const res = await ask(github(token));
       if (res.ok) return res;
@@ -202,14 +303,17 @@ export class FeedbackGate extends DurableObject<GateEnv> {
 
   /**
    * The sender as a hash salted with `day`'s salt. The first message of a day makes the
-   * salt and deletes everything from earlier days.
+   * salt and deletes every earlier day's salt and counts, and nothing else.
    */
   private async senderId(day: string, sender: string): Promise<string> {
     let salt = await this.ctx.storage.get<string>(`salt:${day}`);
     if (!salt) {
-      const stale = [...(await this.ctx.storage.list()).keys()].filter(
-        (key) => key !== 'blocked-until' && !key.startsWith(`day:${day}:`) && !key.startsWith('downloads:'),
+      const daily = await Promise.all(
+        ['day:', 'salt:'].map((prefix) => this.ctx.storage.list({ prefix })),
       );
+      const stale = daily
+        .flatMap((entries) => [...entries.keys()])
+        .filter((key) => !key.startsWith(`day:${day}:`));
       // delete() takes up to 128 keys at a time.
       for (let at = 0; at < stale.length; at += 128) {
         await this.ctx.storage.delete(stale.slice(at, at + 128));
@@ -278,6 +382,12 @@ export class FeedbackGate extends DurableObject<GateEnv> {
     this.token = { value: token, expires: Date.parse(expires_at) };
     return token;
   }
+}
+
+/** Where a conversation's issue number is kept: under its code's hash, never the code. */
+async function threadKey(code: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+  return `thread:${hex(new Uint8Array(digest))}`;
 }
 
 function github(bearer: string): Record<string, string> {

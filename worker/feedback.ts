@@ -6,6 +6,18 @@
 // nothing a listener sends is made public. Filing, the daily caps and the GitHub back-off
 // live in one Durable Object (worker/gate.ts).
 //
+// The answer holds a random code, the only way back to that conversation:
+//
+//   POST /api/feedback/check  { "codes": string[] }
+//     -> { "threads": [{ code, status, answers: [{ id, at, text }] }] }
+//     status: sent, replied or done; unknown (no such conversation, or its issue was
+//     deleted); unavailable (GitHub can't be asked now, so keep what the app has).
+//   POST /api/feedback/reply  { "code": string, "message": string }  -> { "at": string }
+//     adds to the issue and reopens it if it was closed.
+//
+// Codes travel in bodies, never in addresses, which get logged. What counts as an answer is
+// decided in worker/conversation.ts.
+//
 // The app is open source, so it can't hold a secret: anyone can call this route, and
 // everything here assumes they might. It answers only JSON with the app's own header (a
 // browser page elsewhere can't send that without a preflight this route never grants),
@@ -17,6 +29,7 @@
 // gate a salted hash that is thrown away with its day. Per-request logs are off
 // (wrangler.jsonc), so Workers Logs keep only the GitHub status lines logged here.
 
+import { fenced } from './conversation';
 import type { FeedbackGate } from './gate';
 
 interface RateLimit {
@@ -29,7 +42,8 @@ export interface FeedbackEnv {
   GITHUB_APP_KEY?: string;
   FEEDBACK_PER_SENDER?: RateLimit;
   FEEDBACK_ALL?: RateLimit;
-  FEEDBACK_GATE?: { getByName(name: string): Pick<FeedbackGate, 'file'> };
+  FEEDBACK_CHECKS?: RateLimit;
+  FEEDBACK_GATE?: { getByName(name: string): Pick<FeedbackGate, 'file' | 'check' | 'writeBack'> };
 }
 
 // 5,000 characters of emoji or CJK is up to 20 KB of UTF-8, so the body cap leaves room.
@@ -39,6 +53,8 @@ const MAX_MESSAGE = 5000;
 const MAX_EMAIL = 254;
 const MAX_DETAIL = 80;
 const MAX_TITLE = 72;
+/** The most conversations one check may ask about. */
+const MAX_CODES = 20;
 /** The details the app may attach, in the order they're filed. */
 const DETAILS = ['version', 'os', 'arch', 'speed', 'source'] as const;
 
@@ -47,6 +63,9 @@ export interface Feedback {
   email: string | null;
   details: [string, string][];
 }
+
+/** Why the gate didn't send something on. */
+export type Refusal = 'unknown' | 'full' | 'busy' | 'unconfigured' | 'failed';
 
 export async function handleFeedback(request: Request, env: FeedbackEnv): Promise<Response> {
   try {
@@ -59,14 +78,19 @@ export async function handleFeedback(request: Request, env: FeedbackEnv): Promis
 }
 
 async function feedbackRoute(request: Request, env: FeedbackEnv): Promise<Response> {
-  if (request.method !== 'POST') return reply(405, 'Send feedback with POST.', { Allow: 'POST' });
+  const { pathname } = new URL(request.url);
+  const checking = pathname === '/api/feedback/check';
+  const writingBack = pathname === '/api/feedback/reply';
+  if (!checking && !writingBack && pathname !== '/api/feedback') return reply(404, 'Not found.');
+  if (request.method !== 'POST') return reply(405, 'Send feedback with POST.', {}, { Allow: 'POST' });
   // Fails closed: switched off in the dashboard, or anything it relies on missing.
   if (
     env.FEEDBACK_ENABLED === 'off' ||
     !env.GITHUB_APP_KEY ||
     !env.FEEDBACK_GATE ||
     !env.FEEDBACK_PER_SENDER ||
-    !env.FEEDBACK_ALL
+    !env.FEEDBACK_ALL ||
+    !env.FEEDBACK_CHECKS
   ) {
     return reply(503, 'Feedback is turned off right now. Please try again later.');
   }
@@ -79,12 +103,14 @@ async function feedbackRoute(request: Request, env: FeedbackEnv): Promise<Respon
   if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY) return tooLarge();
 
   const sender = senderKey(request.headers.get('CF-Connecting-IP') ?? 'unknown');
-  const [mine, all] = await Promise.all([
-    env.FEEDBACK_PER_SENDER.limit({ key: sender }),
-    env.FEEDBACK_ALL.limit({ key: 'all' }),
-  ]);
-  if (!mine.success || !all.success) {
-    return reply(429, 'That’s a lot of feedback at once. Please try again in a minute.', {
+  // Checking has its own limit, so opening the app never uses up a place to send feedback.
+  const limits = await Promise.all(
+    checking
+      ? [env.FEEDBACK_CHECKS.limit({ key: sender })]
+      : [env.FEEDBACK_PER_SENDER.limit({ key: sender }), env.FEEDBACK_ALL.limit({ key: 'all' })],
+  );
+  if (!limits.every((limit) => limit.success)) {
+    return reply(429, 'That’s a lot at once. Please try again in a minute.', {}, {
       'Retry-After': '60',
     });
   }
@@ -98,12 +124,35 @@ async function feedbackRoute(request: Request, env: FeedbackEnv): Promise<Respon
   } catch {
     return reply(400, 'Feedback must be JSON.');
   }
+  const gate = env.FEEDBACK_GATE.getByName('feedback');
+
+  if (checking) {
+    const codes = parseCodes(json);
+    if (typeof codes === 'string') return reply(400, codes);
+    return reply(200, 'Checked.', { threads: await gate.check(codes) });
+  }
+
+  if (writingBack) {
+    const written = parseWriteBack(json);
+    if (typeof written === 'string') return reply(400, written);
+    const result = await gate.writeBack(written.code, written.message, sender);
+    return typeof result === 'string'
+      ? refusal(result)
+      : reply(201, 'Your reply was sent.', { at: result.at });
+  }
+
   const feedback = parseFeedback(json);
   if (typeof feedback === 'string') return reply(400, feedback);
+  const result = await gate.file(feedback, sender);
+  return typeof result === 'string'
+    ? refusal(result)
+    : reply(201, 'Thanks! Your feedback was sent.', { code: result.code });
+}
 
-  switch (await env.FEEDBACK_GATE.getByName('feedback').file(feedback, sender)) {
-    case 'filed':
-      return reply(201, 'Thanks! Your feedback was sent.');
+function refusal(outcome: Refusal): Response {
+  switch (outcome) {
+    case 'unknown':
+      return reply(404, 'This conversation is no longer available.');
     case 'full':
       return reply(429, 'A lot of feedback has come in today. Please try again tomorrow.');
     case 'busy':
@@ -156,17 +205,44 @@ export async function readCapped(request: Request, limit: number): Promise<Uint8
   return bytes;
 }
 
+/** The message in `value`, cleaned, or what's wrong with it. */
+function parseMessage(value: unknown): { message: string } | { problem: string } {
+  const message = typeof value === 'string' ? clean(value).trim() : '';
+  if (message.length === 0) return { problem: 'Write a message.' };
+  if ([...message].length > MAX_MESSAGE) {
+    return { problem: `Keep the message under ${MAX_MESSAGE.toLocaleString('en-US')} characters.` };
+  }
+  return { message };
+}
+
+/** A conversation's code, as the gate makes them. */
+function isCode(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+}
+
+/** The conversations a check asks about, each once, or what's wrong with it. */
+function parseCodes(json: unknown): string[] | string {
+  const codes = (json as { codes?: unknown } | null)?.codes;
+  if (!Array.isArray(codes) || !codes.every(isCode)) return 'Those codes don’t look right.';
+  if (codes.length > MAX_CODES) return `Check at most ${MAX_CODES} conversations at once.`;
+  return [...new Set(codes)];
+}
+
+/** What someone wrote back and where, or what's wrong with it. */
+function parseWriteBack(json: unknown): { code: string; message: string } | string {
+  const body = json as { code?: unknown; message?: unknown } | null;
+  if (!isCode(body?.code)) return 'That code doesn’t look right.';
+  const written = parseMessage(body?.message);
+  return 'problem' in written ? written.problem : { code: body.code, message: written.message };
+}
+
 /** The feedback in `json`, or what's wrong with it. */
 export function parseFeedback(json: unknown): Feedback | string {
   if (typeof json !== 'object' || json === null) return 'Feedback must be a JSON object.';
   const body = json as Record<string, unknown>;
-
-  if (typeof body.message !== 'string') return 'Write a message.';
-  const message = clean(body.message).trim();
-  if (message.length === 0) return 'Write a message.';
-  if ([...message].length > MAX_MESSAGE) {
-    return `Keep the message under ${MAX_MESSAGE.toLocaleString('en-US')} characters.`;
-  }
+  const written = parseMessage(body.message);
+  if ('problem' in written) return written.problem;
+  const { message } = written;
 
   let email: string | null = null;
   if (body.email !== undefined && body.email !== null && body.email !== '') {
@@ -223,17 +299,13 @@ export function issue(feedback: Feedback): { title: string; body: string } {
           .join('')
           .trimEnd()}…`
       : firstLine.join('');
-  // A fence longer than any run of tildes in the message, so nothing in it can close the
-  // block: links, images and @mentions inside show as plain text.
-  const longest = Math.max(0, ...(feedback.message.match(/~+/g) ?? []).map((run) => run.length));
-  const fence = '~'.repeat(Math.max(3, longest + 1));
   const lines = [`**Reply to:** ${feedback.email ? `\`${feedback.email}\`` : 'no email given'}`];
   if (feedback.details.length > 0) {
     lines.push(
       `**App:** ${feedback.details.map(([key, value]) => `${key} \`${value}\``).join(' · ')}`,
     );
   }
-  lines.push('', `${fence}text`, feedback.message, fence);
+  lines.push('', fenced(feedback.message));
   return { title: `Feedback: ${title}`, body: lines.join('\n') };
 }
 
@@ -255,9 +327,14 @@ function tooLarge(): Response {
   return reply(413, `Keep the message under ${MAX_MESSAGE.toLocaleString('en-US')} characters.`);
 }
 
-function reply(status: number, message: string, headers: Record<string, string> = {}): Response {
+function reply(
+  status: number,
+  message: string,
+  extra: Record<string, unknown> = {},
+  headers: Record<string, string> = {},
+): Response {
   return Response.json(
-    { ok: status < 300, message },
+    { ok: status < 300, message, ...extra },
     { status, headers: { 'Cache-Control': 'no-store', ...headers } },
   );
 }
